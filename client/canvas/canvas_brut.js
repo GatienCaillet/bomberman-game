@@ -1,5 +1,7 @@
-import socket from "../socket/socket.js";
+// import socket from "../socket/socket.js";
 import * as art from "./canvas_art.js";
+
+console.log("Bomberman JS chargé !");
 
 const canvas = document.getElementById("gameCanvas");
 if (!canvas) {
