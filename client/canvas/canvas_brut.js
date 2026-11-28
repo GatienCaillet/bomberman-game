@@ -15,8 +15,12 @@ const message = document.getElementById("message");
 const deathMessage = document.getElementById("die");
 
 const TILE_SIZE = 40;
+
 const MAP_WIDTH = 60;
 const MAP_HEIGHT = 40;
+
+const CANVAS_WIDTH = 1100;
+const CANVAS_HEIGHT = 700;
 
 const LOCAL_STORAGE_KEY = "bombermanGameState";
 const LOCAL_PLAYER_ID = "p3";
@@ -80,8 +84,8 @@ const gameState = {
     camera: {
         x: 0,
         y: 0,
-        width: 700,
-        height: 500
+        width: CANVAS_WIDTH,
+        height: CANVAS_HEIGHT
     },
 
     players: [
@@ -134,10 +138,15 @@ const gameState = {
 };
 
 //Taille de CANVAS en fonction de la taille de la map
-canvas.width = gameState.camera.width;
-canvas.height = gameState.camera.height;
-canvas.style.height = canvas.height + "px";
-canvas.parentElement.style.height = canvas.height + "px";
+function resizeCanvas() {
+    canvas.width = CANVAS_WIDTH;
+    canvas.height = CANVAS_HEIGHT;
+
+    gameState.camera.width = CANVAS_WIDTH;
+    gameState.camera.height = CANVAS_HEIGHT;
+
+    renderGame();
+}
 
 //mettre a jour les vies affichees dans le panneau d'information
 
@@ -816,5 +825,6 @@ document.addEventListener("keydown", event => {
 });
 
 //commencer 
-renderGame();
+ 
+resizeCanvas();
 
