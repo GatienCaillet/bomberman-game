@@ -3,54 +3,151 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bomberman</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Grenoble Bomber</title>
+
     <link rel="stylesheet" href="style.css">
     <script type="module" src="main.js"></script>
 </head>
 
 <body>
-    <!-- Menu : créer ou rejoindre un salon -->
+
+    <!-- ================= ACCUEIL ================= -->
+
     <section id="menu" class="panel">
-        <h1>Bomberman</h1>
-        <label>Pseudo
-            <input id="pseudo" maxlength="16" placeholder="Ton pseudo">
-        </label>
 
-        <div class="menu-row">
-            <label>Manches
-                <select id="rounds">
-                    <option>1</option>
-                    <option>2</option>
-                    <option selected>3</option>
-                    <option>5</option>
-                </select>
+        <!-- Décor de l'accueil -->
+        <div class="menu-decor" aria-hidden="true">
+
+            <img class="deco-police"
+                 src="ressources/interface/personnages-comiques/policier-cone.png"
+                 alt="">
+
+            <img class="deco-poubelle"
+                 src="ressources/interface/personnages-comiques/cache-poubelle.png"
+                 alt="">
+
+            <!-- Trois téléphériques -->
+            <img class="deco-telepherique cable-1"
+                 src="ressources/decor/16-telepherique-grenoble.png"
+                 alt="">
+
+            <img class="deco-telepherique cable-2"
+                 src="ressources/decor/16-telepherique-grenoble.png"
+                 alt="">
+
+            <img class="deco-telepherique cable-3"
+                 src="ressources/decor/16-telepherique-grenoble.png"
+                 alt="">
+
+        </div>
+
+        <div class="menu-content">
+
+            <img class="menu-logo"
+                 src="ressources/interface/titres/01-titre-accueil.png"
+                 alt="Grenoble Bomber">
+
+            <label>
+                Pseudo
+                <input id="pseudo"
+                       maxlength="16"
+                       placeholder="Ton pseudo">
             </label>
-            <button id="create-btn">Créer un salon</button>
-        </div>
 
-        <div class="menu-row">
-            <input id="room-code" maxlength="4" placeholder="CODE">
-            <button id="join-btn">Rejoindre</button>
-        </div>
+            <div class="menu-row">
+                <label>
+                    Manches
+                    <select id="rounds">
+                        <option>1</option>
+                        <option>2</option>
+                        <option selected>3</option>
+                        <option>5</option>
+                    </select>
+                </label>
 
-        <p id="menu-error" class="error"></p>
-        <p id="connection-status" class="muted">Connexion au serveur…</p>
+                <button id="create-btn">
+                    Créer un salon
+                </button>
+            </div>
+
+            <div class="menu-row">
+                <input id="room-code"
+                       maxlength="4"
+                       placeholder="CODE">
+
+                <button id="join-btn">
+                    Rejoindre
+                </button>
+            </div>
+
+            <p id="menu-error" class="error"></p>
+
+            <p id="connection-status" class="muted">
+                Connexion au serveur…
+            </p>
+
+        </div>
     </section>
 
-    <!-- Salon d'attente -->
+
+    <!-- ================= LOBBY ================= -->
+
     <section id="lobby" class="panel" hidden>
+
         <h2>Salon <span id="lobby-code"></span></h2>
-        <p class="muted">Donne ce code aux autres joueurs (2 à 4 joueurs).</p>
+
+        <p class="muted">
+            Donne ce code aux autres joueurs (2 à 4 joueurs).
+        </p>
+
         <ul id="lobby-players"></ul>
-        <button id="start-btn">Lancer la partie</button>
-        <p id="lobby-wait" class="muted">En attente de l'hôte…</p>
+
+        <button id="start-btn">
+            Lancer la partie
+        </button>
+
+        <p id="lobby-wait" class="muted">
+            En attente de l'hôte…
+        </p>
+
         <p id="lobby-error" class="error"></p>
-        <button id="leave-btn" class="secondary">Quitter</button>
+
+        <button id="leave-btn" class="secondary">
+            Quitter
+        </button>
+
     </section>
 
-    <!-- Partie -->
+
+    <!-- ================= JEU ================= -->
+
     <main id="game-page" hidden>
+
+        <!-- Décor extérieur au Canvas -->
+        <div class="game-decor" aria-hidden="true">
+
+            <img class="game-cable game-cable-1"
+                 src="ressources/decor/16-telepherique-grenoble.png"
+                 alt="">
+
+            <img class="game-cable game-cable-2"
+                 src="ressources/decor/16-telepherique-grenoble.png"
+                 alt="">
+
+            <img class="game-cable game-cable-3"
+                 src="ressources/decor/16-telepherique-grenoble.png"
+                 alt="">
+
+        </div>
+
+        <img class="game-logo"
+             src="ressources/interface/titres/01-titre-accueil.png"
+             alt="Grenoble Bomber">
+
+        <!-- Informations du joueur -->
         <div class="game-info">
             <span id="name"></span>
             <span id="score"></span>
@@ -61,22 +158,30 @@
             <span id="timer"></span>
         </div>
 
+        <!-- Canvas du jeu -->
         <div class="game-container">
             <canvas id="gameCanvas"></canvas>
             <p id="message"></p>
         </div>
 
-        <!-- Choix d'un augment entre deux manches -->
+        <!-- Choix des augments -->
         <div id="augment-panel" class="overlay" hidden>
             <h2>Choisis un augment</h2>
+
             <div id="augment-choices"></div>
             <p id="augment-wait" class="muted"></p>
         </div>
 
-        <!-- Fin de partie -->
+        <!-- Résultat final -->
         <div id="game-result" class="overlay" hidden>
+
+            <img class="result-banner"
+                 src="ressources/interface/titres/02-titre-fin.png"
+                 alt="Fin de partie">
+
             <h1 id="result-title"></h1>
             <p id="result-message"></p>
+
             <table id="final-ranking">
                 <thead>
                     <tr>
@@ -89,9 +194,14 @@
                 </thead>
                 <tbody id="ranking-body"></tbody>
             </table>
-            <button id="back-btn">Retour au menu</button>
-        </div>
-    </main>
-</body>
 
+            <button id="back-btn">
+                Retour au menu
+            </button>
+
+        </div>
+
+    </main>
+
+</body>
 </html>

@@ -102,7 +102,7 @@ select {
   gap: 10px;
 }
 
-.menu-row > * {
+.menu-row>* {
   flex: 1;
   min-width: 0;
 }
@@ -162,7 +162,12 @@ select {
 
 #gameCanvas {
   display: block;
+  width: auto;
+  height: auto;
+
   max-width: 95vw;
+  max-height: calc(100vh - 120px);
+
   border: 5px solid #c5a832;
   background-color: #668343;
   image-rendering: pixelated;
@@ -297,4 +302,307 @@ button.augment strong {
 #final-ranking td {
   padding: 6px 10px;
   border-bottom: 1px solid #374151;
+}
+
+/* ============================================
+   GRENOBLE BOMBER - INTERFACE PIXEL ART
+   ============================================ */
+
+/* fond */
+body {
+    background:
+        linear-gradient(
+            rgba(15, 23, 42, 0.35),
+            rgba(15, 23, 42, 0.75)
+        ),
+        url("./ressources/interface/grenoble-accueil.png")
+            center center / cover no-repeat fixed;
+}
+
+/* ============================================
+   PAGE ACCUEIL
+   ============================================ */
+
+#menu {
+    position: relative;
+    isolation: isolate;
+    z-index: 1;
+    width: 440px;
+    max-width: 90vw;
+
+    border: 3px solid #d6a64f;
+    background: rgba(15, 23, 42, 0.94);
+    border-radius: 18px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+}
+
+.menu-content {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.menu-logo {
+    display: block;
+    width: 100%;
+    max-width: 370px;
+    height: auto;
+    margin: 0 auto 12px;
+    image-rendering: pixelated;
+}
+
+/* Décor de fond */
+.menu-decor {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Personnages */
+.deco-police,
+.deco-poubelle {
+    position: absolute;
+    bottom: 5%;
+    image-rendering: pixelated;
+}
+
+.deco-police {
+    left: 4%;
+    width: clamp(90px, 13vw, 190px);
+}
+
+.deco-poubelle {
+    right: 4%;
+    width: clamp(90px, 12vw, 180px);
+}
+
+/* ============================================
+   TELEPHERIQUES - ACCUEIL
+   ============================================ */
+
+.deco-telepherique {
+    position: absolute;
+    image-rendering: pixelated;
+    animation: cableFloat 3s ease-in-out infinite;
+}
+
+/* Téléphérique 1 */
+.cable-1 {
+    top: 7%;
+    right: 7%;
+    width: 115px;
+}
+
+/* Téléphérique 2 */
+.cable-2 {
+    top: 20%;
+    right: 26%;
+    width: 90px;
+    animation-delay: -1s;
+}
+
+/* Téléphérique 3 */
+.cable-3 {
+    top: 12%;
+    left: 9%;
+    width: 100px;
+    animation-delay: -2s;
+}
+
+@keyframes cableFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(12px);
+    }
+}
+
+/* ============================================
+   PAGE DE JEU
+   ============================================ */
+
+#game-page {
+    position: relative;
+    isolation: isolate;
+    z-index: 1;
+    padding: 18px;
+}
+
+.game-logo {
+    width: min(300px, 45vw);
+    height: auto;
+    image-rendering: pixelated;
+}
+
+.game-info {
+    position: relative;
+    z-index: 2;
+
+    border: 2px solid #d6a64f;
+    background: rgba(15, 23, 42, 0.9);
+    border-radius: 10px;
+}
+
+/* Canvas */
+.game-container {
+    position: relative;
+    z-index: 2;
+}
+
+#gameCanvas {
+    display: block;
+    width: auto;
+    height: auto;
+
+    max-width: min(1100px, 95vw);
+    max-height: calc(100vh - 190px);
+
+    border: 5px solid #c5a832;
+    background-color: #668343;
+    image-rendering: pixelated;
+}
+
+/* ============================================
+   TELEPHERIQUES - JEU
+   ============================================ */
+
+.game-decor {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.game-cable {
+    position: absolute;
+    image-rendering: pixelated;
+    animation: cableFloat 3.5s ease-in-out infinite;
+}
+
+.game-cable-1 {
+    top: 6%;
+    right: 4%;
+    width: 85px;
+}
+
+.game-cable-2 {
+    top: 18%;
+    right: 12%;
+    width: 70px;
+    animation-delay: -1s;
+}
+
+.game-cable-3 {
+    top: 8%;
+    left: 4%;
+    width: 80px;
+    animation-delay: -2s;
+}
+
+/* ============================================
+   FIN DE PARTIE
+   ============================================ */
+
+.result-banner {
+    display: block;
+    width: min(440px, 75vw);
+    height: auto;
+    margin: 0 auto 16px;
+    image-rendering: pixelated;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 900px) {
+    .deco-police,
+    .deco-poubelle {
+        width: 90px;
+    }
+
+    .deco-telepherique,
+    .game-cable {
+        width: 65px;
+    }
+
+    .game-logo {
+        width: 220px;
+    }
+}
+
+@media (max-width: 650px) {
+    .deco-police,
+    .deco-poubelle,
+    .deco-telepherique,
+    .game-cable {
+        display: none;
+    }
+
+    #menu {
+        width: 90vw;
+    }
+
+    .game-logo {
+        width: 180px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deco-telepherique,
+    .game-cable {
+        animation: none;
+    }
+}
+
+
+/* Grenoble : fond des pages */
+
+body {
+    min-height: 100vh;
+    margin: 0;
+
+    background-image:
+        linear-gradient(
+            rgba(10, 20, 35, 0.18),
+            rgba(10, 20, 35, 0.36)
+        ),
+        url("ressources/interface/fonds/grenoble-accueil.png");
+
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* Menu au premier plan */
+#menu {
+    position: relative;
+    z-index: 1;
+    background: rgba(15, 23, 42, 0.88);
+    border: 3px solid #d6a64f;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+}
+
+/* Lobby */
+#lobby {
+    position: relative;
+    z-index: 1;
+    background: rgba(15, 23, 42, 0.9);
+}
+
+/* Fond plus discret pendant la partie */
+body:has(#game-page:not([hidden])) {
+    background-image:
+        linear-gradient(
+            rgba(10, 20, 35, 0.72),
+            rgba(10, 20, 35, 0.82)
+        ),
+        url("ressources/interface/fonds/grenoble-accueil.png");
 }

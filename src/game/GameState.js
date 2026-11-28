@@ -50,8 +50,8 @@ const DIRECTIONS = Object.freeze({
 
 // Toutes les durées sont en millisecondes.
 const DEFAULT_CONFIG = Object.freeze({
-  width: 17, // largeur de la carte, bords compris (même format que l'aperçu du Pôle 2)
-  height: 11, // hauteur de la carte, bords compris
+  width: 30, // largeur de la carte, bords compris (même format que l'aperçu du Pôle 2)
+  height: 20, // hauteur de la carte, bords compris
   minPlayers: 2,
   maxPlayers: 4,
   totalRounds: 3, // nombre de manches de la partie, choisi à la création
@@ -64,7 +64,7 @@ const DEFAULT_CONFIG = Object.freeze({
   hitboxSize: 0.8, // côté du carré de collision d'un joueur, en cases
   cornerAssist: 0.4, // décalage maximal (en cases) corrigé par l'aide aux virages
   invincibilityMs: 1000, // protection après avoir perdu un coeur
-  obstacleDensity: 0.5, // part des rues libres remplies de cônes et poubelles
+  obstacleDensity: 0.35, // part des rues libres remplies de cônes et poubelles
   powerUpDropChance: 0.3, // probabilité qu'un obstacle détruit libère un bonus
   augmentChoices: 3, // nombre d'augments proposés entre deux manches
 });
@@ -123,9 +123,19 @@ const DESTRUCTIBLES = Object.freeze({
 // Éléments fixes placés sur chaque carte, dans cet ordre : d'abord un
 // bâtiment de chaque format, puis des doublons, puis la végétation.
 const FIXED_OBJECTS_TO_PLACE = Object.freeze([
-  'row2Tall', 'row3', 'row2', 'house2', 'house1',
-  'row2Tall', 'row2', 'house2', 'house1', 'house1',
-  'tree', 'tree', 'tree', 'shrub', 'shrub', 'shrub',
+  // Bâtiments : 20
+    'row2Tall', 'row2Tall', 'row2Tall',
+    'row3', 'row3', 'row3',
+    'row2', 'row2', 'row2', 'row2',
+    'house2', 'house2', 'house2', 'house2',
+    'house1', 'house1', 'house1',
+    'house1', 'house1', 'house1',
+
+    // Végétation : 12
+    'tree', 'tree', 'tree', 'tree',
+    'tree', 'tree',
+    'shrub', 'shrub', 'shrub',
+    'shrub', 'shrub', 'shrub',
 ]);
 
 // ---------------------------------------------------------------------------

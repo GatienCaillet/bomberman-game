@@ -14,11 +14,12 @@ const ctx = canvas.getContext("2d");
 const message = document.getElementById("message");
 const deathMessage = document.getElementById("die");
 
+// taille de la carte
 const TILE_SIZE = 40;
-
 const MAP_WIDTH = 60;
 const MAP_HEIGHT = 40;
 
+//taille de la fentre du jeu
 const CANVAS_WIDTH = 1100;
 const CANVAS_HEIGHT = 700;
 
