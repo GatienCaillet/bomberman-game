@@ -3,8 +3,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { Server } from 'socket.io';
 import { RoomManager } from './RoomManager.js';
-import apiRoutes from './api/routes.js';
-import { connectDB } from './db/connect.js';
+import apiRoutes from '../api/routes.js';
+import { connectDB } from '../db/connect.js';
 
 const app = express();
 //le client et les ressources (public/ et public/ressources)
