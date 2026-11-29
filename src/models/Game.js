@@ -5,13 +5,14 @@ import mongoose from 'mongoose';
 
 const gameSchema = mongoose.Schema({ 
     roomName: String,
-    players: {
-        type: Number,
-        min: 1,
-        max: 4
-    },
+    players: [
+        {
+        name : String,
+        score: Number,
+        },
+    ],
     winner: String,
-    duration: Number
-});
+    duration: Number,
+}, { timestamps: true });
 
 export default mongoose.model('Game', gameSchema);

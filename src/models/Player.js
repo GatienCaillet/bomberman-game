@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 //const mongoose = require('mongoose');
 
 const playerSchema = mongoose.Schema({ 
-    pseudo: String,
+    name: String,
     bestScore: Number
 });
 
