@@ -9,6 +9,10 @@ import { connectDB } from '../db/connect.js';
 const app = express();
 //le client et les ressources (public/ et public/ressources)
 app.use(express.static(join(import.meta.dirname, '../../public')));
+
+// Pôle 4 : routes API (GET /api/scores)
+app.use('/api', apiRoutes);
+
 const httpServer = createServer(app);
 
 //client mort après 10s max
@@ -35,15 +39,8 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => rooms.leave(socket));
 });
 
-const PORT = process.env.PORT || 3000;
-httpServer.listen(PORT, () => console.log(`http://localhost:${PORT}`));
-
-//Pour pôle 4, pour les routes API + connexion Mongoose
-//connexion à MongoDB
+// Pôle 4 : connexion à MongoDB
 connectDB();
 
-app.use('/api', apiRoutes);
-
-app.listen(3000, () => {
-  console.log("Le serveur API est lancé ! Va sur http://localhost:3000/api/scores");
-});
+const PORT = process.env.PORT || 3000;
+httpServer.listen(PORT, () => console.log(`http://localhost:${PORT}`));

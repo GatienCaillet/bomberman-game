@@ -13,8 +13,10 @@ Pôle 5 (Serveur & Socket.io) Rachel PERETTI
 - **Node.js** (v20+ recommandé, ES Modules activés)
 - **MongoDB Community Server** installé et lancé en arrière-plan *(optionnel pour tester uniquement le front-end : le serveur démarre même si MongoDB est éteint)*
 
+- **.env** : fichier de configuration contenant les variables d'environnement (ex: PORT, MONGODB_URI)
+
 ## Installation et lancement
-- `npm start` lance le serveur sur http://localhost:3000.
+- `npm start` lance le serveur sur http://localhost:{process.env.PORT} ou http://localhost:3000.
 - `npm test` teste `src/game/GameState.js`.
 
 ## Architecture
