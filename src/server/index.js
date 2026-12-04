@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { Server } from 'socket.io';
 import { RoomManager } from './RoomManager.js';
+import apiRoutes from '../api/routes.js';
+import { connectDB } from '../db/connect.js';
 
 const app = express();
 //le client et les ressources (public/ et public/ressources)
@@ -35,3 +37,13 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 httpServer.listen(PORT, () => console.log(`http://localhost:${PORT}`));
+
+//Pour pôle 4, pour les routes API + connexion Mongoose
+//connexion à MongoDB
+connectDB();
+
+app.use('/api', apiRoutes);
+
+app.listen(3000, () => {
+  console.log("Le serveur API est lancé ! Va sur http://localhost:3000/api/scores");
+});

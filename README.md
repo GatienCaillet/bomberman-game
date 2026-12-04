@@ -1,5 +1,19 @@
 # Grenoble Bomber
 
+Jeu multijoueur inspiré de Bomberman (jusqu'à 4 joueurs), développé en Node.js, Express, Socket.io et MongoDB.
+
+## Équipe : 
+Pôle 1 (UI/UX & Assets) Ziyang GU,
+Pôle 2 (Rendu Canvas & Contrôles) Zemiao HU,
+Pôle 3 (Moteur de jeu & Tests) Gatien CAILLET,
+Pôle 4 (Base de données & API) Tasnim ZAHOUANI,
+Pôle 5 (Serveur & Socket.io) Rachel PERETTI
+## Prérequis
+
+- **Node.js** (v20+ recommandé, ES Modules activés)
+- **MongoDB Community Server** installé et lancé en arrière-plan *(optionnel pour tester uniquement le front-end : le serveur démarre même si MongoDB est éteint)*
+
+## Installation et lancement
 - `npm start` lance le serveur sur http://localhost:3000.
 - `npm test` teste `src/game/GameState.js`.
 
@@ -35,4 +49,4 @@ flowchart TB
     net <-- "socket.io" --> index
 ```
 
-Équipe : Tasnim ZAHOUANI, Zemiao HU, Rachel PERETTI, Gatien CAILLET, Ziyang GU.
+2026
