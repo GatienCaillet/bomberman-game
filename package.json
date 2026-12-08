@@ -5,7 +5,8 @@
   "main": "src/server/index.js",
   "scripts": {
     "test": "node --test",
-    "start": "node --env-file-if-exists=.env src/server/index.js"
+    "start": "node --env-file-if-exists=.env src/server/index.js",
+    "test:db": "node --env-file-if-exists=.env scripts/test-db.js" 
   },
   "keywords": [],
   "author": "",
