@@ -28,11 +28,11 @@ export async function sauvegarderFinDePartie(results) {
       );
     }
 
-    console.log('DEBUG results:', results);
+    //console.log('DEBUG results:', results);
 
     console.log('Partie sauvegardée en base de données !');
   } catch (err) {
-    // On évite de faire crasher le serveur de jeu si la BDD a un souci
+    // si la bdd a un souci on ne fait pas crash le serveur
     console.error('Erreur lors de la sauvegarde de la partie :', err.message);
   }
 }
