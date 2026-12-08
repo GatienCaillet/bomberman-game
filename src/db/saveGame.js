@@ -24,9 +24,11 @@ export async function sauvegarderFinDePartie(results) {
       await Player.findOneAndUpdate(
         { name: p.name },
         { $max: { bestScore: p.score } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     }
+
+    console.log('DEBUG results:', results);
 
     console.log('Partie sauvegardée en base de données !');
   } catch (err) {
