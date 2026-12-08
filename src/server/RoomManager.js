@@ -135,13 +135,14 @@ export class RoomManager {
     room.state = clearEvents(room.state);
 
     //si on est en phase de game over alors.......
-    if (room.state.phase === PHASE.GAME_OVER) 
+    if (room.state.phase === PHASE.GAME_OVER) {
       this.stopLoop(room);
       if (!room.saved){
         room.saved = true;
         const results = getResults(room.state);
         sauvegarderFinDePartie(results);
       }
+    }
   }
 
   // ----------UTILITAIRES ROOM------------------------------------------------------------------
