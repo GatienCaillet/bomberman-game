@@ -1,7 +1,23 @@
+/* =========================================================================
+   Couleurs du jeu (réutilisées partout avec var(--nom))
+   ========================================================================= */
+
+:root {
+  --jaune: #facc15;
+  --or: #c5a832;
+  --fond-panneau: rgba(15, 23, 42, 0.92);
+  --gris: #374151;
+}
+
+/* =========================================================================
+   Base
+   ========================================================================= */
+
 * {
   box-sizing: border-box;
 }
 
+/* L'attribut hidden doit gagner même sur un élément en display: flex */
 [hidden] {
   display: none !important;
 }
@@ -10,15 +26,32 @@ body {
   margin: 0;
   min-height: 100vh;
 
+  /* tout le contenu est centré dans la fenêtre */
   display: flex;
   justify-content: center;
   align-items: center;
 
-  background-color: #191c26;
   color: white;
   font-family: Arial, sans-serif;
+
+  /* image de Grenoble, assombrie par un dégradé posé dessus */
+  background-color: #191c26;
+  background-image:
+    linear-gradient(rgba(10, 20, 35, 0.3), rgba(10, 20, 35, 0.3)),
+    url("ressources/interface/fonds/grenoble-accueil.png");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
 }
 
+/* Pendant la partie (quand #game-page n'est pas caché), le fond est plus sombre */
+body:has(#game-page:not([hidden])) {
+  background-image:
+    linear-gradient(rgba(10, 20, 35, 0.8), rgba(10, 20, 35, 0.8)),
+    url("ressources/interface/fonds/grenoble-accueil.png");
+}
+
+/* Les champs de formulaire reprennent la police de la page */
 button,
 input,
 select {
@@ -29,14 +62,14 @@ button {
   padding: 8px 16px;
   border: none;
   border-radius: 6px;
-  background-color: #c5a832;
+  background-color: var(--or);
   color: #191c26;
   font-weight: bold;
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-  background-color: #facc15;
+button:hover {
+  background-color: var(--jaune);
 }
 
 button:disabled {
@@ -45,7 +78,7 @@ button:disabled {
 }
 
 button.secondary {
-  background-color: #374151;
+  background-color: var(--gris);
   color: white;
 }
 
@@ -64,38 +97,52 @@ select {
 }
 
 .error {
-  min-height: 1em;
+  min-height: 1em; /* garde la place : le menu ne bouge pas quand l'erreur s'affiche */
   color: #f87171;
 }
 
-/* ---------- Menu et salon ---------- */
+/* Le joueur local, en jaune (salon, classement, nom au-dessus du perso) */
+.me {
+  color: var(--jaune);
+  font-weight: bold;
+}
+
+/* =========================================================================
+   Menu et salon (les deux ont la classe .panel)
+   ========================================================================= */
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: 14px;
 
-  width: 360px;
+  width: 420px;
   max-width: 90vw;
   padding: 30px;
 
-  background: rgba(15, 23, 42, 0.96);
-  border: 2px solid #c5a832;
+  background-color: var(--fond-panneau);
+  border: 3px solid var(--or);
   border-radius: 15px;
 }
 
-.panel h1,
 .panel h2 {
   margin: 0;
   text-align: center;
 }
 
+/* Texte du label au-dessus du champ */
 .panel label {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
+.logo {
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+/* Une ligne avec deux éléments de même largeur (champ + bouton) */
 .menu-row {
   display: flex;
   align-items: flex-end;
@@ -104,7 +151,7 @@ select {
 
 .menu-row > * {
   flex: 1;
-  min-width: 0;
+  min-width: 0; /* sinon un champ refuse de rétrécir et déborde */
 }
 
 #room-code {
@@ -114,22 +161,18 @@ select {
 }
 
 #lobby-code {
-  color: #facc15;
+  color: var(--jaune);
   letter-spacing: 4px;
 }
 
 #lobby-players {
   margin: 0;
-  padding-left: 20px;
   line-height: 1.8;
 }
 
-.me {
-  color: #facc15;
-  font-weight: bold;
-}
-
-/* ---------- Partie ---------- */
+/* =========================================================================
+   Partie
+   ========================================================================= */
 
 #game-page {
   display: flex;
@@ -138,51 +181,51 @@ select {
   gap: 10px;
 }
 
+/* Bandeau d'infos au-dessus du plateau */
 .game-info {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: wrap; /* passe à la ligne si la fenêtre est étroite */
   justify-content: center;
   gap: 18px;
-
   padding: 8px 16px;
-
   background-color: rgba(0, 0, 0, 0.55);
   border-radius: 6px;
-  font-size: 15px;
 }
 
 #name {
-  color: #facc15;
+  color: var(--jaune);
   font-weight: bold;
 }
 
+/* Sert de repère pour placer le message et les joueurs sur le plateau */
 .game-container {
   position: relative;
 }
 
 #gameCanvas {
   display: block;
-  max-width: 95vw;
-  border: 5px solid #c5a832;
-  background-color: #668343;
+  /* Le plateau prend la plus grande taille possible dans la fenêtre
+     (place laissée pour le bandeau) sans se déformer :
+     --map-ratio = largeur / hauteur de la carte, posé par render.js */
+  width: min(95vw, calc((100vh - 90px) * var(--map-ratio)));
+  border: 5px solid var(--or);
   image-rendering: pixelated;
 }
 
+/* Message au centre du plateau (Manche 2, etc.), affiché par main.js */
 #message {
   position: absolute;
   top: 40%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 5;
+  z-index: 3;
   margin: 0;
   padding: 10px 20px;
-
-  background: rgba(0, 0, 0, 0.7);
+  background-color: rgba(0, 0, 0, 0.7);
   border-radius: 8px;
   font-size: 22px;
   font-weight: bold;
   white-space: nowrap;
-  pointer-events: none;
 
   opacity: 0;
   transition: opacity 0.3s;
@@ -192,11 +235,11 @@ select {
   opacity: 1;
 }
 
+/* Calque des personnages, posé par render.js exactement sur le canvas */
 .player-layer {
   position: absolute;
-  overflow: hidden;
-  pointer-events: none;
   z-index: 2;
+  overflow: hidden;
 }
 
 .player {
@@ -206,43 +249,40 @@ select {
 .player img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: contain; /* garde les proportions de l'image */
   image-rendering: pixelated;
 }
 
+/* Pseudo au-dessus de la tête du personnage */
 .player-name {
   position: absolute;
   bottom: 92%;
   left: 50%;
   transform: translateX(-50%);
   padding: 0 4px;
-
-  background: rgba(0, 0, 0, 0.6);
+  background-color: rgba(0, 0, 0, 0.6);
   border-radius: 4px;
   font-size: 11px;
   white-space: nowrap;
 }
 
-.player.me .player-name {
-  color: #facc15;
-}
-
-/* ---------- Augments et fin de partie ---------- */
+/* =========================================================================
+   Fenêtres par-dessus la partie : choix d'augment et fin de partie
+   ========================================================================= */
 
 .overlay {
+  /* centrée dans la fenêtre */
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1000;
+  z-index: 10;
 
   max-width: 90vw;
   padding: 30px;
-
-  background: rgba(15, 23, 42, 0.96);
-  border: 2px solid #facc15;
+  background-color: var(--fond-panneau);
+  border: 3px solid var(--jaune);
   border-radius: 15px;
-
   text-align: center;
 }
 
@@ -262,7 +302,6 @@ button.augment {
   gap: 6px;
   width: 170px;
   padding: 16px;
-
   background-color: #1f2937;
   border: 2px solid #4b5563;
   color: white;
@@ -270,20 +309,20 @@ button.augment {
 }
 
 button.augment:hover {
-  background-color: #374151;
-  border-color: #facc15;
+  background-color: var(--gris);
+  border-color: var(--jaune);
 }
 
 button.augment strong {
-  color: #facc15;
+  color: var(--jaune);
   font-size: 17px;
 }
 
-.result-title.win {
-  color: #facc15;
+.win {
+  color: var(--jaune);
 }
 
-.result-title.lose {
+.lose {
   color: #ef4444;
 }
 
@@ -296,5 +335,5 @@ button.augment strong {
 #final-ranking th,
 #final-ranking td {
   padding: 6px 10px;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid var(--gris);
 }

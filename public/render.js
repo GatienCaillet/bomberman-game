@@ -28,6 +28,8 @@ function resizeCanvas(config) {
     if (canvas.width === width && canvas.height === height) return;
     canvas.width = width;
     canvas.height = height;
+    // proportions de la carte, pour que le CSS agrandisse le canvas à l'écran
+    canvas.style.setProperty("--map-ratio", config.width / config.height);
 }
 
 function isBorder(config, x, y) {
