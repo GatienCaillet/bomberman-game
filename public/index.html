@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bomberman</title>
+    <title>Grenoble Bomber</title>
     <link rel="stylesheet" href="style.css">
     <script type="module" src="main.js"></script>
 </head>
@@ -12,30 +12,39 @@
 <body>
     <!-- Menu : créer ou rejoindre un salon -->
     <section id="menu" class="panel">
-        <h1>Bomberman</h1>
-        <label>Pseudo
-            <input id="pseudo" maxlength="16" placeholder="Ton pseudo">
-        </label>
+        <!-- Décor de l'accueil -->
+        <div class="menu-decor" aria-hidden="true">
+            <img class="deco-police" src="ressources/interface/personnages-comiques/policier-cone.png" alt="">
+            <img class="deco-poubelle" src="ressources/interface/personnages-comiques/cache-poubelle.png" alt="">
+        </div>
 
-        <div class="menu-row">
-            <label>Manches
-                <select id="rounds">
-                    <option>1</option>
-                    <option>2</option>
-                    <option selected>3</option>
-                    <option>5</option>
-                </select>
+        <div class="menu-content">
+            <img class="menu-logo" src="ressources/interface/titres/01-titre-accueil.png" alt="Grenoble Bomber">
+
+            <label>Pseudo
+                <input id="pseudo" maxlength="16" placeholder="Ton pseudo">
             </label>
-            <button id="create-btn">Créer un salon</button>
-        </div>
 
-        <div class="menu-row">
-            <input id="room-code" maxlength="4" placeholder="CODE">
-            <button id="join-btn">Rejoindre</button>
-        </div>
+            <div class="menu-row">
+                <label>Manches
+                    <select id="rounds">
+                        <option>1</option>
+                        <option>2</option>
+                        <option selected>3</option>
+                        <option>5</option>
+                    </select>
+                </label>
+                <button id="create-btn">Créer un salon</button>
+            </div>
 
-        <p id="menu-error" class="error"></p>
-        <p id="connection-status" class="muted">Connexion au serveur…</p>
+            <div class="menu-row">
+                <input id="room-code" maxlength="4" placeholder="CODE">
+                <button id="join-btn">Rejoindre</button>
+            </div>
+
+            <p id="menu-error" class="error"></p>
+            <p id="connection-status" class="muted">Connexion au serveur…</p>
+        </div>
     </section>
 
     <!-- Salon d'attente -->
