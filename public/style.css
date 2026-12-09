@@ -162,7 +162,10 @@ select {
 
 #gameCanvas {
   display: block;
-  max-width: 95vw;
+  /* le plus grand possible dans la fenêtre, sous le bandeau d'infos,
+     en gardant les proportions de la carte (--map-ratio posé par render.js) */
+  width: min(95vw, calc((100vh - 90px) * var(--map-ratio, 1.55)));
+  height: auto;
   border: 5px solid #c5a832;
   background-color: #668343;
   image-rendering: pixelated;
@@ -297,4 +300,103 @@ button.augment strong {
 #final-ranking td {
   padding: 6px 10px;
   border-bottom: 1px solid #374151;
+}
+
+/* ---------- Grenoble Bomber : fond et décor de l'accueil ---------- */
+
+body {
+  background-image:
+    linear-gradient(rgba(10, 20, 35, 0.18), rgba(10, 20, 35, 0.36)),
+    url("ressources/interface/fonds/grenoble-accueil.png");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Fond plus discret pendant la partie */
+body:has(#game-page:not([hidden])) {
+  background-image:
+    linear-gradient(rgba(10, 20, 35, 0.72), rgba(10, 20, 35, 0.82)),
+    url("ressources/interface/fonds/grenoble-accueil.png");
+}
+
+#menu {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  width: 440px;
+  max-width: 90vw;
+
+  background: rgba(15, 23, 42, 0.88);
+  border: 3px solid #d6a64f;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+}
+
+.menu-content {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.menu-logo {
+  display: block;
+  width: 100%;
+  max-width: 370px;
+  height: auto;
+  margin: 0 auto 12px;
+  image-rendering: pixelated;
+}
+
+/* Personnages comiques dans les coins de l'écran */
+.menu-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.deco-police,
+.deco-poubelle {
+  position: absolute;
+  bottom: 5%;
+  image-rendering: pixelated;
+}
+
+.deco-police {
+  left: 4%;
+  width: clamp(90px, 13vw, 190px);
+}
+
+.deco-poubelle {
+  right: 4%;
+  width: clamp(90px, 12vw, 180px);
+}
+
+#lobby {
+  position: relative;
+  z-index: 1;
+  background: rgba(15, 23, 42, 0.9);
+}
+
+@media (max-width: 900px) {
+  .deco-police,
+  .deco-poubelle {
+    width: 90px;
+  }
+}
+
+@media (max-width: 650px) {
+  .deco-police,
+  .deco-poubelle {
+    display: none;
+  }
+
+  #menu {
+    width: 90vw;
+  }
 }
