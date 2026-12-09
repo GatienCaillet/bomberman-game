@@ -162,7 +162,10 @@ select {
 
 #gameCanvas {
   display: block;
-  max-width: 95vw;
+  /* le plus grand possible dans la fenêtre, sous le bandeau d'infos,
+     en gardant les proportions de la carte (--map-ratio posé par render.js) */
+  width: min(95vw, calc((100vh - 90px) * var(--map-ratio, 1.55)));
+  height: auto;
   border: 5px solid #c5a832;
   background-color: #668343;
   image-rendering: pixelated;
