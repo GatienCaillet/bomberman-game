@@ -3,7 +3,7 @@
 import Game from '../models/Game.js';
 import Player from '../models/Player.js';
 
-export async function sauvegarderFinDePartie(results) {
+export async function sauvegarderFinDePartie(results, { totalRounds = null, roomCode = null } = {}) {
   if (!Array.isArray(results) || results.length === 0) return;
 
   try {
@@ -21,13 +21,10 @@ export async function sauvegarderFinDePartie(results) {
 
     // 1. Enregistrer la partie
     await Game.create({
-      players: results.map((p) => ({
         totalRounds,
         roomCode,
         players: formattedPlayers,
         winner,
-      })),
-      winner,
     });
 
     // 2. Enregistrer chaque performance dans le classement arcade (chacune reçoit un _id unique)
