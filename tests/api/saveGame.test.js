@@ -11,20 +11,26 @@ describe('sauvegarderFinDePartie', () => {
 
   it('enregistre une partie à 3 joueurs et met à jour leurs meilleurs scores', async () => {
     const createMock = mock.method(Game, 'create', async (data) => data);
-    const updateMock = mock.method(Player, 'findOneAndUpdate', async () => ({}));
+    const insertManyMock = mock.method(Player, 'insertMany', async (data) => data); //on ne mets plus à jour les données on les insèrt simplement
 
     const results = [
-      { id: '1', name: 'j1', score: 150, isWinner: true },
-      { id: '2', name: 'j2', score: 80, isWinner: false },
-      { id: '3', name: 'j3', score: 40, isWinner: false },
+      { id: '1', name: 'j1', score: 150, kills: 4, deaths: 1, roundWins: 2, isWinner: true },
+      { id: '2', name: 'j2', score: 80, kills: 2, deaths: 2, roundWins: 1, isWinner: false },
+      { id: '3', name: 'j3', score: 40, kills: 0, deaths: 3, roundWins: 0, isWinner: false },
     ];
 
-    await sauvegarderFinDePartie(results);
+    await sauvegarderFinDePartie(results, { totalRounds: 3, roomCode: 'ABCD'});
 
+    //vérifie la collection Game
     assert.equal(createMock.mock.callCount(), 1);
     assert.equal(createMock.mock.calls[0].arguments[0].winner, 'j1');
+    assert.equal(createMock.mock.calls[0].arguments[0].totalRounds, 3);
+    assert.equal(createMock.mock.calls[0].arguments[0].roomCode, 'ABCD');
     assert.equal(createMock.mock.calls[0].arguments[0].players.length, 3);
-    assert.equal(updateMock.mock.callCount(), 3);
+
+    //vérifie la collection Player
+    assert.equal(insertManyMock.mock.callCount(), 1);
+    assert.equal(insertManyMock.mock.calls[0].arguments[0].length, 3);
   });
 
   it('ne fait rien si la liste des résultats est vide', async () => {
