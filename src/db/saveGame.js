@@ -10,23 +10,33 @@ export async function sauvegarderFinDePartie(results) {
     const winnerObj = results.find((p) => p.isWinner);
     const winner = winnerObj ? winnerObj.name : null;
 
+    const formattedPlayers = results.map((p) => ({
+      name: p.name,
+      score: p.score ?? 0,
+      kills: p.kills ?? 0,
+      deaths: p.deaths ?? 0,
+      roundWins: p.roundWins ?? 0,
+      augments: p.augments ?? [],
+    }));
+
     // 1. Enregistrer la partie
     await Game.create({
       players: results.map((p) => ({
-        name: p.name,
-        score: p.score,
+        totalRounds,
+        roomCode,
+        players: formattedPlayers,
+        winner,
       })),
       winner,
     });
 
-    // 2. Créer ou mettre à jour le bestScore de chaque joueur
-    for (const p of results) {
-      await Player.findOneAndUpdate(
-        { name: p.name },
-        { $max: { bestScore: p.score } },
-        { upsert: true, returnDocument: 'after' }
-      );
-    }
+    // 2. Enregistrer chaque performance dans le classement arcade (chacune reçoit un _id unique)
+    await Player.insertMany(
+      formattedPlayers.map((p) => ({
+        ...p,
+        totalRounds,
+      }))
+    );
 
     //console.log('DEBUG results:', results);
 
