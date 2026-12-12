@@ -4,7 +4,6 @@ import Player from '../models/Player.js';
 
 const router = express.Router(); // Crée un "mini-serveur" 
 
-
 // Route GET /api/scores
 router.get('/scores', (req, res) => {
   const filter = req.query.rounds ? { totalRounds: Number(req.query.rounds) } : {};
