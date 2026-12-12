@@ -1,15 +1,16 @@
 // Routes Express comme GET /api/scores (Pôle 4) 
 import express from 'express';
-//const express = require('express');
+import Player from '../models/Player.js';
+
 const router = express.Router(); // Crée un "mini-serveur" 
 
-//const Player = require('../models/Player');
-import Player from '../models/Player.js';
 
 // Route GET /api/scores
 router.get('/scores', (req, res) => {
-  Player.find()
-    .sort({ bestScore: -1 })
+  const filter = req.query.rounds ? { totalRounds: Number(req.query.rounds) } : {};
+  //pour avoir la possibilité de filtrer entre différent types de rounds
+  Player.find(filter)
+    .sort({ score: -1 })
     .limit(10)
     .then((topJoueurs) => {
       res.json(topJoueurs);
@@ -19,5 +20,6 @@ router.get('/scores', (req, res) => {
       res.status(500).json({ erreur: "Impossible de récupérer les scores" });
     });
 });
+
 
 export default router;
