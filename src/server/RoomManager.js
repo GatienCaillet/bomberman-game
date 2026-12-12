@@ -140,7 +140,10 @@ export class RoomManager {
       if (!room.saved){
         room.saved = true;
         const results = getResults(room.state);
-        sauvegarderFinDePartie(results);
+        sauvegarderFinDePartie(results, {
+          totalRounds: room.state.config?.totalRounds,
+          roomCode: room.code,
+        });
       }
     }
   }
