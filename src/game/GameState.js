@@ -70,6 +70,46 @@ const DEFAULT_CONFIG = Object.freeze({
 });
 
 // Statistiques d'un joueur sans aucun bonus ni augment.
+const SCORE_RULES = Object.freeze({
+  maxScore: 10000,
+  participation: 1000,
+  kill: 1200,
+  obstacle: 60,
+  powerUp: 200,
+  hit: -350,
+  placementMultipliers: Object.freeze([
+    1.5, 1.25, 1.1, 1
+  ]),
+});
+
+// Mettre à jour la moyenne des scores
+function updateScore(player, provisional = true) {
+  const currentRound = provisional
+    ? Math.min(
+      SCORE_RULES.maxScore,
+      Math.max(0, player.roundPoints)
+    )
+    : 0;
+
+  const divisor =
+    player.roundsScored + (provisional ? 1 : 0);
+
+  player.score = divisor > 0
+    ? Math.round(
+      (player.scoreSum + currentRound) / divisor
+    )
+    : 0;
+}
+
+// Ajouter ou retirer des points
+function awardRoundPoints(player, points) {
+  if (!player) return;
+
+  player.roundPoints += points;
+  updateScore(player);
+}
+
+
 const BASE_STATS = Object.freeze({
   maxHearts: 2, // coeurs au début de chaque manche
   speed: 1, // multiplicateur de vitesse de déplacement
@@ -373,6 +413,11 @@ function getResults(state) {
       id: player.id,
       name: player.name,
       score: player.score,
+      legacyScore: player.legacyScore,
+      roundsScored: player.roundsScored,
+      scoreBreakdown: {
+        ...player.scoreBreakdown
+      },
       roundWins: player.roundWins,
       kills: player.kills,
       deaths: player.deaths,
@@ -670,7 +715,24 @@ function createPlayer(id, name) {
     augmentOffer: [], // augments proposés en phase « augment »
     inRound: false, // participe à la manche en cours
     eliminatedAt: null, // instant de l'élimination pendant la manche
-    score: 0, // total des points de toutes les manches
+
+    score: 0, // Score moyen sur 10000
+
+    legacyScore: 0, // Ancien score conservé
+
+    scoreSum: 0, // Somme des scores terminés
+
+    roundsScored: 0, // Nombre de manches terminées
+
+    roundPoints: 0, // Points de la manche actuelle
+
+    scoreBreakdown: {
+      kills: 0,
+      obstacles: 0,
+      powerUps: 0,
+      hits: 0
+    },
+
     roundWins: 0,
     kills: 0,
     deaths: 0,
@@ -779,8 +841,16 @@ function startRound(draft) {
       invincibleUntil: 0,
       moving: false,
       input: { direction: null, bomb: false },
+      roundPoints: player.connected
+        ? SCORE_RULES.participation
+        : 0,
+
       augmentOffer: [],
     });
+    if (player.connected) {
+      updateScore(player);
+    }
+
   });
 
   emit(draft, 'roundStarted', { round: draft.round });
@@ -802,7 +872,49 @@ function checkRoundEnd(draft) {
 function endRound(draft, roundWinner) {
   const winnerId = roundWinner?.id ?? null;
   const ranking = getRoundRanking(draft, winnerId);
-  for (const { playerId, points } of ranking) getPlayer(draft, playerId).score += points;
+
+  // Conserver l'ancien score separement
+
+  for (const { playerId, points } of ranking)
+    getPlayer(draft, playerId).score += points;
+
+  // Cacul du score de chaque manche
+  // Calcul du score final de chaque manche
+  let previousPoints = null;
+  let placeIndex = 0;
+
+  ranking.forEach(({ playerId, points }, index) => {
+    // Même classement = même multiplicateur
+    if (points !== previousPoints) {
+      placeIndex = index;
+    }
+
+    previousPoints = points;
+
+    const player = getPlayer(draft, playerId);
+
+    const multiplier =
+      SCORE_RULES.placementMultipliers[
+      Math.min(
+        placeIndex,
+        SCORE_RULES.placementMultipliers.length - 1
+      )
+      ];
+
+    const raw = Math.max(0, player.roundPoints);
+
+    const finalRoundPoints = Math.min(
+      SCORE_RULES.maxScore,
+      Math.round(raw * multiplier)
+    );
+
+    player.scoreSum += finalRoundPoints;
+    player.roundsScored += 1;
+    player.roundPoints = 0;
+
+    updateScore(player, false);
+  });
+
   if (roundWinner) roundWinner.roundWins += 1;
   draft.bombs = [];
   emit(draft, 'roundEnded', { round: draft.round, winnerId, ranking });
@@ -1026,8 +1138,22 @@ function collectPowerUps(draft) {
     const powerUp = draft.powerUps.find((item) => samePosition(item, cell));
     if (!powerUp) return;
 
-    draft.players[index] = POWER_UPS[powerUp.type].apply(player);
-    draft.powerUps = draft.powerUps.filter((item) => item.id !== powerUp.id);
+
+    draft.players[index] =
+      POWER_UPS[powerUp.type].apply(player);
+
+    // Bonus ramassé : +200 points
+    draft.players[index].scoreBreakdown.powerUps += 1;
+
+    awardRoundPoints(
+      draft.players[index],
+      SCORE_RULES.powerUp
+    );
+
+    draft.powerUps = draft.powerUps.filter(
+      (item) => item.id !== powerUp.id
+    );
+
     emit(draft, 'powerUpCollected', { playerId: player.id, powerUpType: powerUp.type });
   });
 }
@@ -1055,21 +1181,56 @@ function explodeBomb(draft, bomb) {
 
   for (const cell of cells) {
     draft.flames.push({ x: cell.x, y: cell.y, ownerId: bomb.ownerId, expiresAt });
-    if (getTile(draft, cell.x, cell.y) === TILE.OBSTACLE) destroyObstacle(draft, cell);
+    if (getTile(draft, cell.x, cell.y) === TILE.OBSTACLE){destroyObstacle(draft, cell, bomb.ownerId);}
   }
 
   emit(draft, 'bombExploded', { bombId: bomb.id, ownerId: bomb.ownerId, cells });
 }
 
 // Retire l'obstacle de la grille et du décor, puis tire au sort un bonus.
-function destroyObstacle(draft, cell) {
+function destroyObstacle(draft, cell, ownerId) {
   draft.map[cell.y][cell.x] = TILE.EMPTY;
-  draft.objects = draft.objects.filter((object) => !(object.destructible && samePosition(object, cell)));
-  emit(draft, 'obstacleDestroyed', { x: cell.x, y: cell.y });
 
-  if (random(draft) >= draft.config.powerUpDropChance) return;
-  const type = randomItem(draft, Object.keys(POWER_UPS));
-  draft.powerUps.push({ id: nextId(draft, 'powerUp'), type, x: cell.x, y: cell.y });
+  draft.objects = draft.objects.filter(
+    (object) =>
+      !(
+
+        object.destructible && samePosition(object, cell)
+
+      )
+  );
+  emit(draft, 'obstacleDestroyed', {
+    x: cell.x,
+    y: cell.y
+  });
+
+  //Donner les points au propriete de la bomb
+
+  const owner = getPlayer(draft, ownerId);
+
+  if (owner) {
+    owner.scoreBreakdown.obstacle += 1;
+
+    awardRoundPoints(
+      owner,
+      SCORE_RULES.obstacle
+    );
+  }
+
+  // Consrver la genération de bonus aléatoire
+  if (random(draft) >= draft.config.powerUpDropChance)
+    return;
+  const type = randomItem(
+    draft,
+    Object.keys(POWER_UPS)
+  );
+
+  draft.powerUps.push({
+    id: nextId(draft, 'powerUp'),
+    type,
+    x: cell.x,
+    y: cell.y
+  });
 }
 
 function removeExpiredFlames(draft) {
@@ -1091,18 +1252,47 @@ function damagePlayersInFlames(draft) {
 function hitPlayer(draft, player, attackerId) {
   player.hearts -= 1;
 
+  //Prendre 350 points pour chaque hit
+  player.scoreBreakdown.hits += 1;
+
+  awardRoundPoints(
+    player,
+    SCORE_RULES.hit
+  );
+
   if (player.hearts > 0) {
-    player.invincibleUntil = draft.time + draft.config.invincibilityMs;
-    emit(draft, 'playerHit', { playerId: player.id, attackerId, hearts: player.hearts });
+    player.invincibleUntil =
+      draft.time + draft.config.invincibilityMs;
+
+    emit(draft, 'playerHit', {
+      playerId: player.id,
+      attackerId,
+      hearts: player.hearts
+    });
     return;
   }
 
+  // Le joueur est éliminé.
   player.alive = false;
   player.eliminatedAt = draft.time;
   player.deaths += 1;
+
   const attacker = getPlayer(draft, attackerId);
-  if (attacker && attacker.id !== player.id) attacker.kills += 1;
-  emit(draft, 'playerDied', { playerId: player.id, killerId: attackerId });
+
+  if (attacker && attacker.id !== player.id)
+    attacker.kills += 1;
+
+  // Kill: +1200 points
+  if (attacker && attacker.id !== player.id) {
+    awardRoundPoints(
+      attacker,
+      SCORE_RULES.kill
+    );
+  }
+  emit(draft, 'playerDied', {
+    playerId: player.id,
+    killerId: attackerId
+  });
 }
 
 // ===========================================================================
@@ -1143,6 +1333,7 @@ export {
   DESTRUCTIBLES,
   POWER_UPS,
   AUGMENTS,
+  SCORE_RULES,
   // actions (retournent un nouvel état)
   createGame,
   addPlayer,
