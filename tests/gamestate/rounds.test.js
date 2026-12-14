@@ -89,9 +89,22 @@ describe('fin de manche', () => {
     const state = advance(bombNextTo('p2', { hearts: 1 }), FUSE);
 
     // p2 éliminé en premier : 1 point. p1 : 2 points + 1 de victoire.
-    assert.equal(getPlayer(state, 'p2').score, 1);
-    assert.equal(getPlayer(state, 'p1').score, 3);
+    assert.equal(getPlayer(state, 'p2').legacyScore, 1);
+    assert.equal(getPlayer(state, 'p1').legacyScore, 3);
+
+    // Les deux jouer sont touche
+    assert.equal(
+      getPlayer(state, 'p2').score,
+      Math.round((1000 - 350) * 1.25)
+    );
+
+    assert.equal(
+      getPlayer(state, 'p1').score,
+      Math.round((1000 - 350 + 1200) * 1.5)
+    );
   });
+
+
 
   it('déclare la manche nulle quand le temps est écoulé', () => {
     let state = createStartedGame({ config: { roundDurationMs: 1000 } });
@@ -101,7 +114,8 @@ describe('fin de manche', () => {
     state = tick(state, 50);
     const [event] = eventsOfType(state, 'roundEnded');
     assert.equal(event.winnerId, null);
-    assert.ok(state.players.every((player) => player.score === 1 && player.roundWins === 0));
+    assert.ok(state.players.every((player) => player.legacyScore === 1 && player.roundWins === 0));
+    assert.ok(state.players.every(player => player.score === 1500));
   });
 
   it('termine la manche quand un joueur quitte et qu’il n’en reste qu’un', () => {

@@ -124,8 +124,8 @@ describe('partie complète', () => {
     }
 
     assert.equal(state.phase, PHASE.GAME_OVER);
-    assert.ok(state.players.every((player) => player.augments.length === 2 && player.score === 3));
-    assert.equal(state.winnerId, getResults(state)[0].id);
+    assert.ok(state.players.every((player) => player.augments.length === 2 && player.legacyScore === 3));
+    assert.ok(state.players.every((player) => player.roundsScored === 3 && player.score === 1500)); assert.equal(state.winnerId, getResults(state)[0].id);
     assert.equal(state.events.filter((event) => event.type === 'gameOver').length, 1);
   });
 });

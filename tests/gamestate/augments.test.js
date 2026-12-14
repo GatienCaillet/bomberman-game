@@ -193,6 +193,8 @@ describe('manche suivante', () => {
   it('conserve les scores d’une manche à l’autre', () => {
     const state = everyoneChoosesFirst(augmentPhase());
 
-    assert.ok(state.players.every((player) => player.score === 1));
+    assert.ok(state.players.every((player) => player.legacyScore === 1));
+
+    assert.ok(state.players.every((player) => player.scoreSum === 1500 && player.score === 1250));
   });
 });

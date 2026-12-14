@@ -876,7 +876,7 @@ function endRound(draft, roundWinner) {
   // Conserver l'ancien score separement
 
   for (const { playerId, points } of ranking)
-    getPlayer(draft, playerId).score += points;
+    getPlayer(draft, playerId).legacyScore += points;
 
   // Cacul du score de chaque manche
   // Calcul du score final de chaque manche
