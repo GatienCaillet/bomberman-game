@@ -14,7 +14,11 @@ const gameSchema = new mongoose.Schema(
             kills: Number,
             deaths: Number,
             roundWins: Number,
-            //augments: [String],
+            augments: [String],
+            scoreBreakdown: {
+                type: Object,
+                default: {}
+                },
             },
         ],
         winner: String,

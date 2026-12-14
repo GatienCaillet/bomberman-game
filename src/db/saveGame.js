@@ -13,6 +13,7 @@ export async function sauvegarderFinDePartie(results, { totalRounds = null, room
     const formattedPlayers = results.map((p) => ({
       name: p.name,
       score: p.score ?? 0,
+      scoreBreakdown: p.scoreBreakdown ?? {},
       kills: p.kills ?? 0,
       deaths: p.deaths ?? 0,
       roundWins: p.roundWins ?? 0,
