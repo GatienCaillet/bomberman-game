@@ -84,11 +84,14 @@ const SCORE_RULES = Object.freeze({
 });
 
 // Ajoute (ou retire) des points au score du joueur, qui peut devenir négatif.
-function addPoints(player, points, stat) {
+// L'événement « pointsScored » sert à l'historique des points du client :
+// reason = l'action (clé de scoreBreakdown), otherId = l'autre joueur concerné.
+function addPoints(draft, player, points, stat, otherId = null) {
   if (!player) return;
   player.score += points;
   player.roundPoints += points;
   if (stat) player.scoreBreakdown[stat] += 1;
+  emit(draft, 'pointsScored', { playerId: player.id, points, reason: stat, otherId });
 }
 
 // Statistiques d'un joueur sans aucun bonus ni augment.
@@ -856,6 +859,9 @@ function scoreRound(draft, ranking) {
     const player = getPlayer(draft, playerId);
     player.placeBonus = player.connected ? bonuses[Math.min(place, bonuses.length - 1)] : 0;
     player.score += player.placeBonus;
+    if (player.placeBonus) {
+      emit(draft, 'pointsScored', { playerId, points: player.placeBonus, reason: 'placement', place: place + 1 });
+    }
   }
 }
 
@@ -1092,7 +1098,7 @@ function collectPowerUps(draft) {
     if (!powerUp) return;
 
     draft.players[index] = POWER_UPS[powerUp.type].apply(player);
-    addPoints(draft.players[index], SCORE_RULES.powerUp, 'powerUps');
+    addPoints(draft, draft.players[index], SCORE_RULES.powerUp, 'powerUps');
     draft.powerUps = draft.powerUps.filter((item) => item.id !== powerUp.id);
     emit(draft, 'powerUpCollected', { playerId: player.id, powerUpType: powerUp.type });
   });
@@ -1131,7 +1137,7 @@ function explodeBomb(draft, bomb) {
 function destroyObstacle(draft, cell, ownerId) {
   draft.map[cell.y][cell.x] = TILE.EMPTY;
   draft.objects = draft.objects.filter((object) => !(object.destructible && samePosition(object, cell)));
-  addPoints(getPlayer(draft, ownerId), SCORE_RULES.obstacle, 'obstacles');
+  addPoints(draft, getPlayer(draft, ownerId), SCORE_RULES.obstacle, 'obstacles');
   emit(draft, 'obstacleDestroyed', { x: cell.x, y: cell.y });
 
   if (random(draft) >= draft.config.powerUpDropChance) return;
@@ -1157,10 +1163,10 @@ function damagePlayersInFlames(draft) {
 // Sans coeur restant, il est éliminé.
 function hitPlayer(draft, player, attackerId) {
   player.hearts -= 1;
-  addPoints(player, SCORE_RULES.hitTaken, 'hitsTaken');
+  addPoints(draft, player, SCORE_RULES.hitTaken, 'hitsTaken', attackerId);
   const attacker = getPlayer(draft, attackerId);
   const isOpponent = attacker && attacker.id !== player.id;
-  if (isOpponent) addPoints(attacker, SCORE_RULES.hitOpponent, 'hitsGiven');
+  if (isOpponent) addPoints(draft, attacker, SCORE_RULES.hitOpponent, 'hitsGiven', player.id);
 
   if (player.hearts > 0) {
     player.invincibleUntil = draft.time + draft.config.invincibilityMs;
@@ -1171,7 +1177,7 @@ function hitPlayer(draft, player, attackerId) {
   player.alive = false;
   player.eliminatedAt = draft.time;
   player.deaths += 1;
-  addPoints(player, SCORE_RULES.death, 'deaths');
+  addPoints(draft, player, SCORE_RULES.death, 'deaths', attackerId);
   if (isOpponent) attacker.kills += 1;
   emit(draft, 'playerDied', { playerId: player.id, killerId: attackerId });
 }
