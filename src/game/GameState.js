@@ -68,7 +68,7 @@ const DEFAULT_CONFIG = Object.freeze({
   obstacleDensity: 0.5, // part des rues libres remplies de cônes et poubelles
   powerUpDropChance: 0.3, // probabilité qu'un obstacle détruit libère un bonus
   augmentChoices: 3, // nombre d'augments proposés entre deux manches
-  scoreboardMs: 5000, // durée d'affichage des scores entre deux manches
+  scoreboardMs: 8000, // durée d'affichage des scores entre deux manches
 });
 
 // Score « arcade » : chaque action rapporte ou coûte des points tout de
