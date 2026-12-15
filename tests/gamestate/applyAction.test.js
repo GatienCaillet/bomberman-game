@@ -84,8 +84,8 @@ describe('fonctions pures', () => {
       { type: 'join', playerId: 'b' },
       { type: 'start' },
       { type: 'input', playerId: 'a', input: { direction: 'right', bomb: true } },
-      // 3 s de manche puis 5 s de scores : on finit en phase augment
-      ...Array.from({ length: 170 }, () => ({ type: 'tick', deltaMs: 50 })),
+      // 3 s de manche puis l'affichage des scores : on finit en phase augment
+      ...Array.from({ length: (3000 + DEFAULT_CONFIG.scoreboardMs) / 50 + 10 }, () => ({ type: 'tick', deltaMs: 50 })),
     ];
 
     // Si une action modifiait l'état gelé, une TypeError serait levée.
