@@ -75,11 +75,13 @@ async function runIntegrationTest() {
 
     console.log('✔ Scoreboard arcade (insertMany + tri par score décroissant) validé !');
   } finally {
+    if (mongoose.connection.readyState === 1) {
     console.log('7. Nettoyage des données de test...');
     await Player.deleteMany({ name: { $in: TEST_PLAYERS } });
     await Game.deleteMany({ 'players.name': { $in: TEST_PLAYERS } });
     await mongoose.disconnect();
     console.log('✔ Nettoyage terminé et connexion fermée.');
+    }
   }
 }
 
