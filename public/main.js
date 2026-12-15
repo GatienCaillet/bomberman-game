@@ -160,6 +160,11 @@ function formatScore(points) {
     return Math.round(points).toLocaleString("fr-FR");
 }
 
+// 1500 -> « +1 500 », -300 -> « -300 »
+function formatGain(points) {
+    return (points >= 0 ? "+" : "") + formatScore(points);
+}
+
 // Ligne de tableau : une cellule par valeur, et la ligne du joueur local en couleur.
 function rankingRow(player, values) {
     const row = document.createElement("tr");
@@ -231,10 +236,7 @@ function updatePlayerInfo() {
     const lost = Math.max(0, me.stats.maxHearts - hearts);
 
     $("name").textContent = me.name;
-    // pendant la manche, les points gagnés s'affichent à part (avant le multiplicateur)
-    $("score").textContent = game.phase === "playing" && me.inRound
-        ? `Score : ${formatScore(me.score)} (+${formatScore(Math.max(0, me.roundPoints))})`
-        : `Score : ${formatScore(me.score)}`;
+    $("score").textContent = `Score : ${formatScore(me.score)}`;
     $("lives").textContent = me.alive || game.phase !== "playing"
         ? "❤️".repeat(hearts) + "🖤".repeat(lost)
         : "💀 Éliminé";
@@ -249,8 +251,8 @@ function updatePlayerInfo() {
         : "";
 }
 
-// Scores provisoires entre deux manches : points de la manche, multiplicateur
-// de place et nouveau total, du meilleur total au moins bon.
+// Scores provisoires entre deux manches : points des actions de la manche,
+// bonus de place et nouveau total, du meilleur total au moins bon.
 function renderScoreboard() {
     const { game } = snapshot;
     const show = game.phase === "scoreboard";
@@ -262,14 +264,13 @@ function renderScoreboard() {
     $("scoreboard-timer").textContent = `Choix des augments dans ${seconds} s`;
 
     const players = [...game.players].sort((a, b) => b.score - a.score);
-    renderOnce("scoreboard", JSON.stringify(players.map((p) => [p.id, p.score, p.roundScore])), () => {
+    renderOnce("scoreboard", JSON.stringify(players.map((p) => [p.id, p.score, p.roundPoints, p.placeBonus])), () => {
         $("scoreboard-body").replaceChildren(...players.map((player, index) => {
             const row = rankingRow(player, [
                 index + 1,
                 player.name,
-                player.inRound ? formatScore(Math.max(0, player.roundPoints)) : "—",
-                player.inRound ? `×${player.roundMultiplier}` : "—",
-                `+${formatScore(player.roundScore)}`,
+                player.inRound ? formatGain(player.roundPoints) : "—",
+                player.inRound ? formatGain(player.placeBonus) : "—",
                 formatScore(player.score),
             ]);
             row.lastChild.classList.add("total");

@@ -129,8 +129,8 @@ describe('partie complète', () => {
     }
 
     assert.equal(state.phase, PHASE.GAME_OVER);
-    // trois manches nulles : chacun marque ses points de départ multipliés par 2
-    const expected = 3 * SCORE_RULES.participation * SCORE_RULES.placementMultipliers[0];
+    // trois manches nulles : chacun reçoit trois fois le bonus de la première place
+    const expected = 3 * SCORE_RULES.placementBonus[0];
     assert.ok(state.players.every((player) => player.augments.length === 2 && player.score === expected));
     assert.equal(state.winnerId, getResults(state)[0].id);
     assert.equal(state.events.filter((event) => event.type === 'gameOver').length, 1);

@@ -197,8 +197,9 @@ describe('manche suivante', () => {
 
     // Manche 1 nulle : les deux survivants sont premiers ex æquo.
     for (const player of state.players) {
-      assert.equal(player.score, SCORE_RULES.participation * SCORE_RULES.placementMultipliers[0]);
-      assert.equal(player.roundPoints, SCORE_RULES.participation);
+      assert.equal(player.score, SCORE_RULES.placementBonus[0]);
+      assert.equal(player.roundPoints, 0);
+      assert.equal(player.placeBonus, 0);
     }
   });
 });

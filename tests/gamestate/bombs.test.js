@@ -200,7 +200,9 @@ describe('explosions', () => {
     // p1 marque l'obstacle et perd un coeur dans sa propre explosion
     const p1 = getPlayer(state, 'p1');
     assert.equal(p1.scoreBreakdown.obstacles, 1);
-    assert.equal(p1.roundPoints, SCORE_RULES.participation + SCORE_RULES.obstacle + SCORE_RULES.hit);
+    assert.equal(p1.scoreBreakdown.hitsTaken, 1);
+    // le coeur perdu (-300) ne fait pas descendre le score sous 0
+    assert.equal(p1.score, 0);
   });
 
   it('peut libérer un bonus à la place de l’obstacle', () => {
@@ -238,7 +240,7 @@ describe('bonus', () => {
       [{ playerId: 'p1', powerUpType: 'bombUp' }],
     );
     assert.equal(getPlayer(state, 'p1').scoreBreakdown.powerUps, 1);
-    assert.equal(getPlayer(state, 'p1').roundPoints, SCORE_RULES.participation + SCORE_RULES.powerUp);
+    assert.equal(getPlayer(state, 'p1').score, SCORE_RULES.powerUp);
   });
 
   it('bombUp ajoute une bombe', () => {

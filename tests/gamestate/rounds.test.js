@@ -16,7 +16,7 @@ import { createStartedGame, advance, placeBomb, patchPlayer, eventsOfType, skipS
 
 const FUSE = DEFAULT_CONFIG.bombFuseMs;
 const INVINCIBILITY = DEFAULT_CONFIG.invincibilityMs;
-const [FIRST, SECOND] = SCORE_RULES.placementMultipliers;
+const [FIRST, SECOND] = SCORE_RULES.placementBonus;
 
 // p2 est placé dans le rayon de la bombe que p1 pose en (1,1).
 function bombNextTo(victimId, { players = 2, hearts = 2, config = {} } = {}) {
@@ -97,30 +97,40 @@ describe('fin de manche', () => {
     ]);
   });
 
-  it('multiplie les points de la manche selon la place et les ajoute au total', () => {
-    const state = advance(bombNextTo('p2', { hearts: 1 }), FUSE);
+  it('compte les coups portés et reçus, puis ajoute le bonus de place', () => {
+    let state = createStartedGame();
+    state = patchPlayer(state, 'p1', { score: 1000 });
+    state = patchPlayer(state, 'p2', { score: 1000, x: 3, y: 1, hearts: 1 });
+    state = advance(placeBomb(state, 'p1'), FUSE);
     const p1 = getPlayer(state, 'p1');
     const p2 = getPlayer(state, 'p2');
 
     // p1 est touché par sa propre bombe mais survit, et élimine p2.
-    assert.equal(p1.roundPoints, SCORE_RULES.participation + SCORE_RULES.hit + SCORE_RULES.kill);
-    assert.equal(p1.roundMultiplier, FIRST);
-    assert.equal(p1.score, p1.roundPoints * FIRST);
-    assert.deepEqual(p1.scoreBreakdown, { kills: 1, obstacles: 0, powerUps: 0, hits: 1, deaths: 0 });
+    assert.equal(p1.roundPoints, SCORE_RULES.hitTaken + SCORE_RULES.hitOpponent);
+    assert.equal(p1.placeBonus, FIRST);
+    assert.equal(p1.score, 1000 + p1.roundPoints + FIRST);
+    assert.deepEqual(p1.scoreBreakdown, { hitsGiven: 1, hitsTaken: 1, obstacles: 0, powerUps: 0, deaths: 0 });
 
-    assert.equal(p2.roundPoints, SCORE_RULES.participation + SCORE_RULES.hit + SCORE_RULES.death);
-    assert.equal(p2.roundMultiplier, SECOND);
-    assert.equal(p2.score, p2.roundPoints * SECOND);
-    assert.deepEqual(p2.scoreBreakdown, { kills: 0, obstacles: 0, powerUps: 0, hits: 1, deaths: 1 });
+    assert.equal(p2.roundPoints, SCORE_RULES.hitTaken + SCORE_RULES.death);
+    assert.equal(p2.placeBonus, SECOND);
+    assert.equal(p2.score, 1000 + p2.roundPoints + SECOND);
+    assert.deepEqual(p2.scoreBreakdown, { hitsGiven: 0, hitsTaken: 1, obstacles: 0, powerUps: 0, deaths: 1 });
   });
 
-  it('ne fait jamais baisser le total', () => {
-    let state = createStartedGame();
-    state = patchPlayer(state, 'p2', { roundPoints: -5000, score: 3000 });
-    state = removePlayer(state, 'p1');
+  it('donne des points pour un coup porté sans éliminer', () => {
+    const state = advance(bombNextTo('p2'), FUSE);
 
-    assert.equal(getPlayer(state, 'p2').roundScore, 0);
-    assert.equal(getPlayer(state, 'p2').score, 3000);
+    assert.equal(getPlayer(state, 'p2').alive, true);
+    assert.equal(getPlayer(state, 'p1').scoreBreakdown.hitsGiven, 1);
+    assert.equal(getPlayer(state, 'p1').score, SCORE_RULES.hitOpponent);
+  });
+
+  it('ne fait pas descendre le score sous 0', () => {
+    let state = patchPlayer(createStartedGame({ players: 3 }), 'p1', { score: 100, hearts: 1 });
+    state = advance(placeBomb(state, 'p1'), FUSE);
+
+    assert.equal(getPlayer(state, 'p1').score, 0);
+    assert.equal(getPlayer(state, 'p1').roundPoints, -100);
   });
 
   it('affiche les scores quelques secondes puis propose les augments', () => {
@@ -155,7 +165,7 @@ describe('fin de manche', () => {
     const [event] = eventsOfType(state, 'roundEnded');
     assert.equal(event.winnerId, null);
     // les survivants sont premiers ex æquo
-    assert.ok(state.players.every((player) => player.roundWins === 0 && player.roundMultiplier === FIRST));
+    assert.ok(state.players.every((player) => player.roundWins === 0 && player.placeBonus === FIRST));
   });
 
   it('termine la manche quand un joueur quitte et qu’il n’en reste qu’un', () => {

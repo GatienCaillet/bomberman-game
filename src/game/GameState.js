@@ -71,24 +71,25 @@ const DEFAULT_CONFIG = Object.freeze({
   scoreboardMs: 5000, // durée d'affichage des scores entre deux manches
 });
 
-// Score « arcade » : chaque action rapporte ou coûte des points pendant la
-// manche (player.roundPoints). En fin de manche, ces points sont multipliés
-// selon la place obtenue puis ajoutés au score total de la partie.
+// Score « arcade » : chaque action rapporte ou coûte des points tout de
+// suite, puis un bonus de place est ajouté en fin de manche.
 const SCORE_RULES = Object.freeze({
-  participation: 1000, // points de départ de chaque manche
-  kill: 1500, // éliminer un adversaire
+  hitOpponent: 500, // retirer un coeur à un adversaire (l'éliminer compris)
   obstacle: 50, // cône ou poubelle détruit par sa bombe
   powerUp: 200, // bonus ramassé
-  hit: -300, // coeur perdu
-  death: -500, // élimination (s'ajoute au coeur perdu)
-  // du premier au dernier de la manche ; les ex æquo ont le même multiplicateur
-  placementMultipliers: Object.freeze([2, 1.5, 1.25, 1]),
+  hitTaken: -300, // perdre un coeur
+  death: -500, // être éliminé (s'ajoute au coeur perdu)
+  // bonus de fin de manche, du premier au dernier ; les ex æquo ont le même bonus
+  placementBonus: Object.freeze([3000, 2000, 1000, 0]),
 });
 
-// Ajoute (ou retire) des points au joueur pour la manche en cours.
-function addRoundPoints(player, points, stat) {
+// Ajoute (ou retire) des points au score du joueur, sans descendre sous 0.
+// roundPoints garde ce que la manche en cours a réellement changé.
+function addPoints(player, points, stat) {
   if (!player) return;
-  player.roundPoints += points;
+  const before = player.score;
+  player.score = Math.max(0, before + points);
+  player.roundPoints += player.score - before;
   if (stat) player.scoreBreakdown[stat] += 1;
 }
 
@@ -695,12 +696,11 @@ function createPlayer(id, name) {
     augmentOffer: [], // augments proposés en phase « augment »
     inRound: false, // participe à la manche en cours
     eliminatedAt: null, // instant de l'élimination pendant la manche
-    score: 0, // total des manches terminées (voir SCORE_RULES)
-    roundPoints: 0, // points de la manche en cours, avant le multiplicateur
-    roundMultiplier: 1, // multiplicateur de place de la dernière manche
-    roundScore: 0, // points ajoutés au total par la dernière manche
+    score: 0, // score de la partie, mis à jour à chaque action (voir SCORE_RULES)
+    roundPoints: 0, // points gagnés ou perdus par les actions de la manche en cours
+    placeBonus: 0, // bonus de place reçu à la fin de la dernière manche
     // nombre d'actions qui ont rapporté ou coûté des points, sur toute la partie
-    scoreBreakdown: { kills: 0, obstacles: 0, powerUps: 0, hits: 0, deaths: 0 },
+    scoreBreakdown: { hitsGiven: 0, hitsTaken: 0, obstacles: 0, powerUps: 0, deaths: 0 },
     roundWins: 0,
     kills: 0,
     deaths: 0,
@@ -809,9 +809,8 @@ function startRound(draft) {
       invincibleUntil: 0,
       moving: false,
       input: { direction: null, bomb: false },
-      roundPoints: player.connected ? SCORE_RULES.participation : 0,
-      roundMultiplier: 1,
-      roundScore: 0,
+      roundPoints: 0,
+      placeBonus: 0,
       augmentOffer: [],
     });
   });
@@ -850,17 +849,15 @@ function endRound(draft, roundWinner) {
   draft.scoreboardEndsAt = draft.time + draft.config.scoreboardMs;
 }
 
-// Multiplie les points de chaque participant selon sa place dans la manche
-// (les ex æquo ont le même multiplicateur), puis les ajoute à son total.
-// Une manche ne peut pas faire baisser le total.
+// Ajoute à chaque participant le bonus de sa place dans la manche
+// (les ex æquo ont le même bonus).
 function scoreRound(draft, ranking) {
-  const multipliers = SCORE_RULES.placementMultipliers;
+  const bonuses = SCORE_RULES.placementBonus;
   for (const { playerId, points } of ranking) {
     const place = ranking.findIndex((other) => other.points === points);
     const player = getPlayer(draft, playerId);
-    player.roundMultiplier = multipliers[Math.min(place, multipliers.length - 1)];
-    player.roundScore = Math.round(Math.max(0, player.roundPoints) * player.roundMultiplier);
-    player.score += player.roundScore;
+    player.placeBonus = bonuses[Math.min(place, bonuses.length - 1)];
+    player.score += player.placeBonus;
   }
 }
 
@@ -1097,7 +1094,7 @@ function collectPowerUps(draft) {
     if (!powerUp) return;
 
     draft.players[index] = POWER_UPS[powerUp.type].apply(player);
-    addRoundPoints(draft.players[index], SCORE_RULES.powerUp, 'powerUps');
+    addPoints(draft.players[index], SCORE_RULES.powerUp, 'powerUps');
     draft.powerUps = draft.powerUps.filter((item) => item.id !== powerUp.id);
     emit(draft, 'powerUpCollected', { playerId: player.id, powerUpType: powerUp.type });
   });
@@ -1136,7 +1133,7 @@ function explodeBomb(draft, bomb) {
 function destroyObstacle(draft, cell, ownerId) {
   draft.map[cell.y][cell.x] = TILE.EMPTY;
   draft.objects = draft.objects.filter((object) => !(object.destructible && samePosition(object, cell)));
-  addRoundPoints(getPlayer(draft, ownerId), SCORE_RULES.obstacle, 'obstacles');
+  addPoints(getPlayer(draft, ownerId), SCORE_RULES.obstacle, 'obstacles');
   emit(draft, 'obstacleDestroyed', { x: cell.x, y: cell.y });
 
   if (random(draft) >= draft.config.powerUpDropChance) return;
@@ -1162,7 +1159,10 @@ function damagePlayersInFlames(draft) {
 // Sans coeur restant, il est éliminé.
 function hitPlayer(draft, player, attackerId) {
   player.hearts -= 1;
-  addRoundPoints(player, SCORE_RULES.hit, 'hits');
+  addPoints(player, SCORE_RULES.hitTaken, 'hitsTaken');
+  const attacker = getPlayer(draft, attackerId);
+  const isOpponent = attacker && attacker.id !== player.id;
+  if (isOpponent) addPoints(attacker, SCORE_RULES.hitOpponent, 'hitsGiven');
 
   if (player.hearts > 0) {
     player.invincibleUntil = draft.time + draft.config.invincibilityMs;
@@ -1173,12 +1173,8 @@ function hitPlayer(draft, player, attackerId) {
   player.alive = false;
   player.eliminatedAt = draft.time;
   player.deaths += 1;
-  addRoundPoints(player, SCORE_RULES.death, 'deaths');
-  const attacker = getPlayer(draft, attackerId);
-  if (attacker && attacker.id !== player.id) {
-    attacker.kills += 1;
-    addRoundPoints(attacker, SCORE_RULES.kill, 'kills');
-  }
+  addPoints(player, SCORE_RULES.death, 'deaths');
+  if (isOpponent) attacker.kills += 1;
   emit(draft, 'playerDied', { playerId: player.id, killerId: attackerId });
 }
 
