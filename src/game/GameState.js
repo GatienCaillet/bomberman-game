@@ -83,13 +83,11 @@ const SCORE_RULES = Object.freeze({
   placementBonus: Object.freeze([3000, 2000, 1000, 0]),
 });
 
-// Ajoute (ou retire) des points au score du joueur, sans descendre sous 0.
-// roundPoints garde ce que la manche en cours a réellement changé.
+// Ajoute (ou retire) des points au score du joueur, qui peut devenir négatif.
 function addPoints(player, points, stat) {
   if (!player) return;
-  const before = player.score;
-  player.score = Math.max(0, before + points);
-  player.roundPoints += player.score - before;
+  player.score += points;
+  player.roundPoints += points;
   if (stat) player.scoreBreakdown[stat] += 1;
 }
 
@@ -850,13 +848,13 @@ function endRound(draft, roundWinner) {
 }
 
 // Ajoute à chaque participant le bonus de sa place dans la manche
-// (les ex æquo ont le même bonus).
+// (les ex æquo ont le même bonus). Un joueur qui a quitté n'en reçoit pas.
 function scoreRound(draft, ranking) {
   const bonuses = SCORE_RULES.placementBonus;
   for (const { playerId, points } of ranking) {
     const place = ranking.findIndex((other) => other.points === points);
     const player = getPlayer(draft, playerId);
-    player.placeBonus = bonuses[Math.min(place, bonuses.length - 1)];
+    player.placeBonus = player.connected ? bonuses[Math.min(place, bonuses.length - 1)] : 0;
     player.score += player.placeBonus;
   }
 }

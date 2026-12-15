@@ -201,8 +201,7 @@ describe('explosions', () => {
     const p1 = getPlayer(state, 'p1');
     assert.equal(p1.scoreBreakdown.obstacles, 1);
     assert.equal(p1.scoreBreakdown.hitsTaken, 1);
-    // le coeur perdu (-300) ne fait pas descendre le score sous 0
-    assert.equal(p1.score, 0);
+    assert.equal(p1.score, SCORE_RULES.obstacle + SCORE_RULES.hitTaken);
   });
 
   it('peut libérer un bonus à la place de l’obstacle', () => {

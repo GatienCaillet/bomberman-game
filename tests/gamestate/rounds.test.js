@@ -122,15 +122,35 @@ describe('fin de manche', () => {
 
     assert.equal(getPlayer(state, 'p2').alive, true);
     assert.equal(getPlayer(state, 'p1').scoreBreakdown.hitsGiven, 1);
-    assert.equal(getPlayer(state, 'p1').score, SCORE_RULES.hitOpponent);
+    // p1 perd aussi un coeur dans sa propre explosion
+    assert.equal(getPlayer(state, 'p1').score, SCORE_RULES.hitTaken + SCORE_RULES.hitOpponent);
   });
 
-  it('ne fait pas descendre le score sous 0', () => {
+  it('peut faire descendre le score sous 0', () => {
     let state = patchPlayer(createStartedGame({ players: 3 }), 'p1', { score: 100, hearts: 1 });
     state = advance(placeBomb(state, 'p1'), FUSE);
 
-    assert.equal(getPlayer(state, 'p1').score, 0);
-    assert.equal(getPlayer(state, 'p1').roundPoints, -100);
+    const penalty = SCORE_RULES.hitTaken + SCORE_RULES.death;
+    assert.equal(getPlayer(state, 'p1').score, 100 + penalty);
+    assert.equal(getPlayer(state, 'p1').roundPoints, penalty);
+    assert.ok(getPlayer(state, 'p1').score < 0);
+  });
+
+  it('ne donne pas de bonus de place à un joueur qui a quitté', () => {
+    let state = removePlayer(createStartedGame({ players: 3, config: { roundDurationMs: 100 } }), 'p3');
+    state = advance(state, 100);
+
+    assert.equal(getPlayer(state, 'p3').placeBonus, 0);
+    assert.equal(getPlayer(state, 'p3').score, 0);
+    assert.equal(getPlayer(state, 'p1').placeBonus, FIRST);
+  });
+
+  it('ne donne pas de bonus à celui qui quitte une partie à deux', () => {
+    const state = removePlayer(createStartedGame(), 'p2');
+
+    assert.equal(state.phase, PHASE.GAME_OVER);
+    assert.equal(getPlayer(state, 'p2').score, 0);
+    assert.equal(getPlayer(state, 'p1').score, FIRST);
   });
 
   it('affiche les scores quelques secondes puis propose les augments', () => {
