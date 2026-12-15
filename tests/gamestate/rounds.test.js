@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   PHASE,
   DEFAULT_CONFIG,
+  SCORE_RULES,
   createGame,
   tick,
   getPlayer,
@@ -11,10 +12,11 @@ import {
   getResults,
   getRoundRanking,
 } from '../../src/game/GameState.js';
-import { createStartedGame, advance, placeBomb, patchPlayer, eventsOfType } from './helpers.js';
+import { createStartedGame, advance, placeBomb, patchPlayer, eventsOfType, skipScoreboard } from './helpers.js';
 
 const FUSE = DEFAULT_CONFIG.bombFuseMs;
 const INVINCIBILITY = DEFAULT_CONFIG.invincibilityMs;
+const [FIRST, SECOND] = SCORE_RULES.placementMultipliers;
 
 // p2 est placé dans le rayon de la bombe que p1 pose en (1,1).
 function bombNextTo(victimId, { players = 2, hearts = 2, config = {} } = {}) {
@@ -78,7 +80,7 @@ describe('fin de manche', () => {
     const state = advance(bombNextTo('p2', { hearts: 1 }), FUSE);
     const [event] = eventsOfType(state, 'roundEnded');
 
-    assert.equal(state.phase, PHASE.AUGMENT);
+    assert.equal(state.phase, PHASE.SCOREBOARD);
     assert.equal(event.round, 1);
     assert.equal(event.winnerId, 'p1');
     assert.equal(getPlayer(state, 'p1').roundWins, 1);
@@ -89,22 +91,60 @@ describe('fin de manche', () => {
     const state = advance(bombNextTo('p2', { hearts: 1 }), FUSE);
 
     // p2 éliminé en premier : 1 point. p1 : 2 points + 1 de victoire.
-    assert.equal(getPlayer(state, 'p2').legacyScore, 1);
-    assert.equal(getPlayer(state, 'p1').legacyScore, 3);
-
-    // Les deux jouer sont touche
-    assert.equal(
-      getPlayer(state, 'p2').score,
-      Math.round((1000 - 350) * 1.25)
-    );
-
-    assert.equal(
-      getPlayer(state, 'p1').score,
-      Math.round((1000 - 350 + 1200) * 1.5)
-    );
+    assert.deepEqual(eventsOfType(state, 'roundEnded')[0].ranking, [
+      { playerId: 'p1', points: 3 },
+      { playerId: 'p2', points: 1 },
+    ]);
   });
 
+  it('multiplie les points de la manche selon la place et les ajoute au total', () => {
+    const state = advance(bombNextTo('p2', { hearts: 1 }), FUSE);
+    const p1 = getPlayer(state, 'p1');
+    const p2 = getPlayer(state, 'p2');
 
+    // p1 est touché par sa propre bombe mais survit, et élimine p2.
+    assert.equal(p1.roundPoints, SCORE_RULES.participation + SCORE_RULES.hit + SCORE_RULES.kill);
+    assert.equal(p1.roundMultiplier, FIRST);
+    assert.equal(p1.score, p1.roundPoints * FIRST);
+    assert.deepEqual(p1.scoreBreakdown, { kills: 1, obstacles: 0, powerUps: 0, hits: 1, deaths: 0 });
+
+    assert.equal(p2.roundPoints, SCORE_RULES.participation + SCORE_RULES.hit + SCORE_RULES.death);
+    assert.equal(p2.roundMultiplier, SECOND);
+    assert.equal(p2.score, p2.roundPoints * SECOND);
+    assert.deepEqual(p2.scoreBreakdown, { kills: 0, obstacles: 0, powerUps: 0, hits: 1, deaths: 1 });
+  });
+
+  it('ne fait jamais baisser le total', () => {
+    let state = createStartedGame();
+    state = patchPlayer(state, 'p2', { roundPoints: -5000, score: 3000 });
+    state = removePlayer(state, 'p1');
+
+    assert.equal(getPlayer(state, 'p2').roundScore, 0);
+    assert.equal(getPlayer(state, 'p2').score, 3000);
+  });
+
+  it('affiche les scores quelques secondes puis propose les augments', () => {
+    let state = createStartedGame({ config: { roundDurationMs: 100 } });
+    state = advance(state, 100);
+    assert.equal(state.phase, PHASE.SCOREBOARD);
+    assert.equal(state.scoreboardEndsAt, 100 + DEFAULT_CONFIG.scoreboardMs);
+    assert.ok(state.players.every((player) => player.augmentOffer.length === 0));
+
+    state = advance(state, DEFAULT_CONFIG.scoreboardMs - 50);
+    assert.equal(state.phase, PHASE.SCOREBOARD);
+
+    state = tick(state, 50);
+    assert.equal(state.phase, PHASE.AUGMENT);
+    assert.ok(state.players.every((player) => player.augmentOffer.length > 0));
+  });
+
+  it('termine la partie si un joueur quitte pendant les scores', () => {
+    let state = advance(createStartedGame({ config: { roundDurationMs: 100 } }), 100);
+    state = skipScoreboard(removePlayer(state, 'p2'));
+
+    assert.equal(state.phase, PHASE.GAME_OVER);
+    assert.equal(state.winnerId, 'p1');
+  });
 
   it('déclare la manche nulle quand le temps est écoulé', () => {
     let state = createStartedGame({ config: { roundDurationMs: 1000 } });
@@ -114,8 +154,8 @@ describe('fin de manche', () => {
     state = tick(state, 50);
     const [event] = eventsOfType(state, 'roundEnded');
     assert.equal(event.winnerId, null);
-    assert.ok(state.players.every((player) => player.legacyScore === 1 && player.roundWins === 0));
-    assert.ok(state.players.every(player => player.score === 1500));
+    // les survivants sont premiers ex æquo
+    assert.ok(state.players.every((player) => player.roundWins === 0 && player.roundMultiplier === FIRST));
   });
 
   it('termine la manche quand un joueur quitte et qu’il n’en reste qu’un', () => {

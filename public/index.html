@@ -67,6 +67,25 @@
             <p id="message"></p>
         </div>
 
+        <!-- Scores provisoires, affichés quelques secondes en fin de manche -->
+        <div id="scoreboard" class="overlay" hidden>
+            <h2 id="scoreboard-title"></h2>
+            <table class="ranking">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Joueur</th>
+                        <th>Manche</th>
+                        <th>Place</th>
+                        <th>Gagnés</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="scoreboard-body"></tbody>
+            </table>
+            <p id="scoreboard-timer" class="muted"></p>
+        </div>
+
         <!-- Choix d'un augment entre deux manches -->
         <div id="augment-panel" class="overlay" hidden>
             <h2>Choisis un augment</h2>
@@ -78,7 +97,7 @@
         <div id="game-result" class="overlay" hidden>
             <h1 id="result-title"></h1>
             <p id="result-message"></p>
-            <table id="final-ranking">
+            <table class="ranking">
                 <thead>
                     <tr>
                         <th>#</th>

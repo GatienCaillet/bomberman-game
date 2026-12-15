@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   PHASE,
   AUGMENTS,
+  SCORE_RULES,
   BASE_STATS,
   DEFAULT_CONFIG,
   computeStats,
@@ -14,12 +15,13 @@ import {
   setInput,
   tick,
 } from '../../src/game/GameState.js';
-import { createStartedGame, createLobby, advance, patchPlayer, eventsOfType } from './helpers.js';
+import { createStartedGame, createLobby, advance, patchPlayer, eventsOfType, skipScoreboard } from './helpers.js';
 
-// Termine la première manche au temps imparti : on arrive en phase augment.
+// Termine la première manche au temps imparti et laisse passer les scores :
+// on arrive en phase augment.
 function augmentPhase({ players = 2, prepare = (s) => s } = {}) {
   const state = prepare(createStartedGame({ players, config: { roundDurationMs: 100 } }));
-  return advance(state, 100);
+  return skipScoreboard(advance(state, 100));
 }
 
 // Chaque joueur connecté choisit le premier augment proposé.
@@ -180,9 +182,9 @@ describe('manche suivante', () => {
     state = patchPlayer(state, 'p1', { hearts: 1, stats: { ...stats, maxBombs: 5 } });
     state = tick(setInput(state, 'p1', { direction: 'right' }), 50);
     state = advance(state, 250);
-    assert.equal(state.phase, PHASE.AUGMENT);
+    assert.equal(state.phase, PHASE.SCOREBOARD);
 
-    state = everyoneChoosesFirst(state);
+    state = everyoneChoosesFirst(skipScoreboard(state));
     const p1 = getPlayer(state, 'p1');
     assert.deepEqual({ x: p1.x, y: p1.y }, { x: 1, y: 1 });
     assert.deepEqual(p1.stats, computeStats(p1.augments));
@@ -193,8 +195,10 @@ describe('manche suivante', () => {
   it('conserve les scores d’une manche à l’autre', () => {
     const state = everyoneChoosesFirst(augmentPhase());
 
-    assert.ok(state.players.every((player) => player.legacyScore === 1));
-
-    assert.ok(state.players.every((player) => player.scoreSum === 1500 && player.score === 1250));
+    // Manche 1 nulle : les deux survivants sont premiers ex æquo.
+    for (const player of state.players) {
+      assert.equal(player.score, SCORE_RULES.participation * SCORE_RULES.placementMultipliers[0]);
+      assert.equal(player.roundPoints, SCORE_RULES.participation);
+    }
   });
 });

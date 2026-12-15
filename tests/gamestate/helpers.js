@@ -59,6 +59,11 @@ export function patchPlayer(state, playerId, changes) {
   return draft;
 }
 
+// Laisse passer l'affichage des scores de fin de manche : on arrive aux augments.
+export function skipScoreboard(state) {
+  return tick(state, state.config.scoreboardMs);
+}
+
 export function eventsOfType(state, type) {
   return state.events.filter((event) => event.type === type);
 }
