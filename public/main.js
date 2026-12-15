@@ -54,6 +54,12 @@ net.onEvent = (event) => {
     switch (event.type) {
         case "roundStarted":
             showMessage(`Manche ${event.round}`);
+            addHistoryLine({ points: null, text: `Manche ${event.round}` });
+            break;
+        case "pointsScored":
+            if (event.playerId === net.playerId) {
+                addHistoryLine({ points: event.points, text: describePoints(event) });
+            }
             break;
         case "playerHit":
             if (event.playerId === net.playerId) showMessage("Touché !");
@@ -112,6 +118,7 @@ function leaveRoom() {
     inRoom = false;
     snapshot = null;
     heldDirections.length = 0;
+    resetHistory();
     showScreen("menu");
 }
 
@@ -198,6 +205,7 @@ function updateUi() {
 
     showScreen("game");
     updatePlayerInfo();
+    renderStats();
     renderScoreboard();
     renderAugmentPanel();
     renderResult();
@@ -249,6 +257,73 @@ function updatePlayerInfo() {
     $("timer").textContent = game.phase === "playing"
         ? `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
         : "";
+}
+
+// Panneau de droite : statistiques actuelles du joueur local
+function renderStats() {
+    const { game } = snapshot;
+    const stats = getMe()?.stats;
+    if (!stats) return;
+
+    const fuseSeconds = (game.config.bombFuseMs * stats.fuseMultiplier) / 1000;
+    $("stat-hearts").textContent = stats.maxHearts;
+    $("stat-speed").textContent = `x${formatNumber(stats.speed)}`;
+    $("stat-bombs").textContent = stats.maxBombs;
+    $("stat-range").textContent = `${stats.bombRange} cases`;
+    $("stat-fuse").textContent = `${formatNumber(fuseSeconds)} s`;
+    $("stat-piercing").textContent = stats.piercing ? "true" : "false";
+    $("stat-piercing").className = stats.piercing ? "yes" : "no";
+}
+
+// 1.2000000001 -> « 1,2 »
+function formatNumber(value) {
+    return Number(value.toFixed(2)).toLocaleString("fr-FR");
+}
+
+// ---------------------------------------------------------------------------
+// Historique des points du joueur local (le plus récent en premier)
+// ---------------------------------------------------------------------------
+
+const HISTORY_SIZE = 40;
+const pointsHistory = [];
+
+function resetHistory() {
+    pointsHistory.length = 0;
+    $("points-history").replaceChildren();
+}
+
+// Texte d'une ligne d'historique à partir d'un événement « pointsScored »
+function describePoints(event) {
+    const byMe = event.otherId === net.playerId;
+    switch (event.reason) {
+        case "hitsTaken": return byMe ? "touché par ta propre bombe" : `touché par ${nameOf(event.otherId)}`;
+        case "hitsGiven": return `${nameOf(event.otherId)} touché`;
+        case "deaths": return byMe ? "éliminé par ta propre bombe" : `éliminé par ${nameOf(event.otherId)}`;
+        case "obstacles": return "obstacle cassé";
+        case "powerUps": return "bonus ramassé";
+        case "placement": return `${event.place === 1 ? "1re" : `${event.place}e`} place de la manche`;
+        default: return event.reason;
+    }
+}
+
+function addHistoryLine(item) {
+    pointsHistory.unshift(item);
+    pointsHistory.length = Math.min(pointsHistory.length, HISTORY_SIZE);
+
+    $("points-history").replaceChildren(...pointsHistory.map(({ points, text }) => {
+        const line = document.createElement("li");
+        if (points === null) {
+            // séparateur de manche
+            line.className = "history-round";
+            line.textContent = text;
+            return line;
+        }
+        line.className = points >= 0 ? "gain" : "loss";
+        const value = document.createElement("strong");
+        value.textContent = formatGain(points);
+        line.append(value, ` ${text}`);
+        return line;
+    }));
 }
 
 // Scores provisoires entre deux manches : points des actions de la manche,

@@ -63,6 +63,20 @@ describe('dégâts et coeurs', () => {
     assert.ok(eventsOfType(state, 'playerDied').some((e) => e.playerId === 'p2' && e.killerId === 'p1'));
   });
 
+  it('annonce chaque gain ou perte de points pour l’historique', () => {
+    const state = advance(bombNextTo('p2', { players: 3, hearts: 1 }), FUSE);
+    // p1 est resté sur sa bombe et se touche aussi : on ne garde que ce qui concerne p2
+    const scored = eventsOfType(state, 'pointsScored')
+      .filter((e) => e.playerId === 'p2' || e.otherId === 'p2')
+      .map(({ playerId, points, reason, otherId }) => ({ playerId, points, reason, otherId }));
+
+    assert.deepEqual(scored, [
+      { playerId: 'p2', points: SCORE_RULES.hitTaken, reason: 'hitsTaken', otherId: 'p1' },
+      { playerId: 'p1', points: SCORE_RULES.hitOpponent, reason: 'hitsGiven', otherId: 'p2' },
+      { playerId: 'p2', points: SCORE_RULES.death, reason: 'deaths', otherId: 'p1' },
+    ]);
+  });
+
   it('ne compte pas une élimination par sa propre bombe comme un kill', () => {
     let state = createStartedGame({ players: 3 });
     state = placeBomb(patchPlayer(state, 'p1', { hearts: 1 }), 'p1');
