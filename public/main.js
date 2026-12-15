@@ -2,6 +2,7 @@
 // Il affiche le dernier état envoyé par le serveur et lui transmet les touches.
 import { NetworkClient } from "./NetworkClient.js";
 import { drawGame, RESSOURCES } from "./render.js";
+import { renderRoundLights } from "./menu.js";
 
 const SOUNDS = {
     bombPlaced: "sons/placement.wav",
@@ -142,9 +143,20 @@ $("back-btn").onclick = leaveRoom;
 // ===========================================================================
 
 function showScreen(name) {
+    // L'accueil et le salon partagent la coque ; seule la partie la masque.
+    $("console").hidden = name === "game";
+    $("console").dataset.screen = name;
     $("menu").hidden = name !== "menu";
     $("lobby").hidden = name !== "lobby";
     $("game-page").hidden = name !== "game";
+
+    // Ces commandes concernent l'accueil, pas les réglages d'un salon déjà créé.
+    document.querySelector(".dpad").inert = name !== "menu";
+    $("leaderboard-pagination").inert = name !== "menu";
+
+    if (name === "menu") {
+        renderRoundLights(Number($("rounds").value));
+    }
 }
 
 function getMe() {
@@ -183,11 +195,23 @@ function updateUi() {
 function renderLobby() {
     const { game, code, hostId } = snapshot;
     const isHost = hostId === net.playerId;
+    const enoughPlayers = game.players.length >= game.config.minPlayers;
 
     $("lobby-code").textContent = code;
-    $("start-btn").hidden = !isHost;
-    $("start-btn").disabled = game.players.length < game.config.minPlayers;
-    $("lobby-wait").hidden = isHost;
+    $("lobby-count").textContent = `${game.players.length} / ${game.config.maxPlayers}`;
+    $("lobby-rounds").textContent = `${game.config.totalRounds} MANCHES`;
+    renderRoundLights(game.config.totalRounds);
+
+    // La touche A reste à sa place et n'est active que pour l'hôte avec 2 joueurs.
+    $("start-btn").disabled = !isHost || !enoughPlayers;
+
+    if (!isHost) {
+        $("lobby-wait").textContent = "En attente de l'hôte…";
+    } else if (!enoughPlayers) {
+        $("lobby-wait").textContent = "Il faut au moins 2 joueurs pour commencer.";
+    } else {
+        $("lobby-wait").textContent = "Tout le monde est là ? Clique sur A pour lancer la partie.";
+    }
 
     // net.playerId fait partie de la clé : le premier état arrive avant la
     // réponse du serveur qui nous donne notre id

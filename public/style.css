@@ -108,66 +108,568 @@ select {
 }
 
 /* =========================================================================
-   Menu et salon (les deux ont la classe .panel)
+   Accueil et salon : coque, écran et commandes de la console
    ========================================================================= */
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-
-  width: 420px;
-  max-width: 90vw;
-  padding: 30px;
-
-  background-color: var(--fond-panneau);
-  border: 3px solid var(--or);
-  border-radius: 15px;
+/* Police pixelisée utilisée dans l'écran et sur les touches A et B */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("ressources/interface/polices/press-start-2p.woff2") format("woff2");
+  font-display: swap;
 }
 
-.panel h2 {
+/* Même fond de Grenoble pour l'accueil et le salon d'attente */
+body:has(.console:not([hidden])) {
+  min-height: 100svh;
+  padding: 32px 28px;
+  background-image:
+    linear-gradient(#0a1423b3, #0a1423b3),
+    url("ressources/interface/fonds/grenoble-accueil.png");
+}
+
+.console {
+  /* Axe des commandes latérales et dimensions des touches A et B */
+  --control-x: calc((100% - 80px) / 14.6 + 21.5px);
+  --key-size: 76px;
+  --key-font: 24px;
+
+  /* Hauteur des commandes, conservée depuis la console précédente */
+  --create-y: 101px;
+  --dpad-y: 313px;
+  --dpad-scale: 1.5;
+  --join-y: 329px;
+
+  /* Position, espacement et taille des quatre boutons du classement */
+  --page-y: 152px;
+  --page-step: 39px;
+  --page-size: 51px;
+
+  /* Rangée de voyants placée sous la croix directionnelle */
+  --rounds-y: 418px;
+  --rounds-width: 120px;
+
+  /* Largeur des poignées et épaisseur des bords de la coque */
+  --shell-side: calc((100% - 80px) / 7.3 + 59px);
+  --shell-top: 60px;
+  --shell-bottom: 100px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 14% minmax(0, 1fr) 14%;
+  gap: 3%;
+
+  width: min(1240px, 100%);
+  min-height: 548px;
+  padding: 24px 18px 52px;
+
+  /* L'image fournit le décor ; ses bords s'étirent autour de l'écran noir */
+  border: 2px solid transparent;
+  border-image:
+    url("ressources/interface/fonds/console-shell.webp")
+    120 436 200 / var(--shell-top) var(--shell-side) var(--shell-bottom) stretch;
+  border-radius: 40px;
+  background: #000;
+}
+
+/* Écran noir partagé en deux colonnes : histoire à gauche, menu à droite */
+.console-screen {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  min-width: 0;
+  padding: 12px;
+  font: 9px/1.8 "Press Start 2P", monospace;
+}
+
+/* Chaque colonne comporte deux moitiés : logo/classement puis histoire/champs */
+.screen-intro,
+.screen-menu {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.screen-menu {
+  padding-left: 24px;
+  border-left: 1px solid var(--gris);
+}
+
+.console h1 {
   margin: 0;
   text-align: center;
 }
 
-/* Texte du label au-dessus du champ */
-.panel label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.logo {
-  width: 100%;
+.home-logo {
+  width: min(280px, 100%);
+  height: auto;
   image-rendering: pixelated;
 }
 
-/* Une ligne avec deux éléments de même largeur (champ + bouton) */
-.menu-row {
+/* Petit récit de la poursuite dans les rues de Grenoble */
+.home-story {
+  color: #b6c4d2;
+  line-height: 2.2;
+}
+
+.console h2 {
+  margin: 0 0 12px;
+  font: inherit;
+  color: var(--jaune);
+}
+
+.console small {
+  font: 10px Arial, sans-serif;
+}
+
+.console p {
+  margin: 0;
+}
+
+.console .muted {
+  font-size: inherit;
+}
+
+/* Champs du pseudo et du code du salon */
+.play-fields {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.menu-row > * {
-  flex: 1;
-  min-width: 0; /* sinon un champ refuse de rétrécir et déborde */
+.play-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-#room-code {
-  text-transform: uppercase;
-  letter-spacing: 4px;
+.console input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  background: #000;
+}
+
+.console .error:empty {
+  display: none;
+}
+
+/* Salon : code d'invitation à gauche, joueurs et état de la partie à droite */
+.lobby-invite {
   text-align: center;
 }
 
 #lobby-code {
+  margin: 12px 0 16px;
   color: var(--jaune);
-  letter-spacing: 4px;
+  font-size: clamp(18px, 2.4vw, 30px);
+  letter-spacing: 6px;
 }
 
 #lobby-players {
   margin: 0;
-  line-height: 1.8;
+  padding: 0;
+  list-style: none;
+  counter-reset: player;
+}
+
+/* Numéros de places ; le joueur local garde sa couleur jaune */
+#lobby-players li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gris);
+  overflow-wrap: anywhere;
+}
+
+#lobby-players li::before {
+  counter-increment: player;
+  content: counter(player, decimal-leading-zero) " ";
+  color: #9ca3af;
+}
+
+.lobby-status {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Chaque vue utilise les touches A/B pour ses propres actions */
+.console[data-screen="menu"] .lobby-command,
+.console[data-screen="lobby"] .home-command {
+  display: none;
+}
+
+/* Manches et classement restent visibles mais ne sont pas modifiables au salon */
+.console[data-screen="lobby"] :is(.dpad, .page-controls, .ranking-caption, #leaderboard-page) {
+  opacity: 0.4;
+}
+
+/* Colonnes de largeur stable ; les pseudos trop longs sont tronqués */
+.console .scores {
+  margin: 0;
+  table-layout: fixed;
+}
+
+.scores th:first-child {
+  width: 42px;
+}
+
+.scores th:last-child {
+  width: 56px;
+}
+
+.scores td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scores :is(th, td):last-child {
+  text-align: right;
+}
+
+/* Les commandes se placent par rapport à la coque, sans déplacer l'écran */
+.console-controls {
+  --side-x: var(--control-x);
+
+  position: absolute;
+  inset: -2px; /* compense la bordure pour garder l'origine sur le bord de la coque */
+  pointer-events: none;
+  color: #1c343b;
+  text-align: center;
+  font: 10px Arial, sans-serif;
+}
+
+.right-controls {
+  --side-x: calc(100% - var(--control-x));
+}
+
+.console-controls > :not(input) {
+  position: absolute;
+  left: var(--side-x);
+  margin: 0;
+}
+
+/* Seuls les boutons captent la souris ; les champs centraux restent accessibles */
+.console-controls button {
+  pointer-events: auto;
+}
+
+.console-controls small,
+#leaderboard-page {
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Touche A pour créer un salon ; B reprend le même aspect, plus bas à droite */
+.console-key {
+  top: var(--create-y);
+  transform: translate(-50%, -50%);
+  width: var(--key-size);
+  height: var(--key-size);
+  padding: 0;
+  border: 3px solid #293d45;
+  border-radius: 16px;
+  background: #e6ddc9;
+  color: #293d45;
+  font: var(--key-font) "Press Start 2P", monospace;
+}
+
+#join-btn,
+#leave-btn {
+  top: var(--join-y);
+}
+
+.create-caption {
+  top: calc(var(--create-y) + var(--key-size) / 2 + 12px);
+}
+
+.join-caption {
+  top: calc(var(--join-y) + var(--key-size) / 2 + 12px);
+}
+
+.ranking-caption {
+  top: calc(var(--page-y) - var(--page-step) - var(--page-size) / 2 - 16px);
+}
+
+/* Croix directionnelle : haut/droite ajoutent une manche, bas/gauche en retirent */
+.dpad {
+  top: var(--dpad-y);
+  width: 86px;
+  height: 86px;
+  transform: translate(-50%, -50%) scale(var(--dpad-scale));
+  background: #293d45;
+
+  /* Découpe les quatre coins du carré pour dessiner une croix */
+  clip-path: polygon(
+    28px 0,
+    58px 0,
+    58px 28px,
+    86px 28px,
+    86px 58px,
+    58px 58px,
+    58px 86px,
+    28px 86px,
+    28px 58px,
+    0 58px,
+    0 28px,
+    28px 28px
+  );
+}
+
+.dpad button {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  color: #d7e6ea;
+  font-size: 11px;
+}
+
+.dpad .up {
+  top: 0;
+  left: 28px;
+}
+
+.dpad .left {
+  top: 28px;
+  left: 0;
+}
+
+.dpad .right {
+  top: 28px;
+  right: 0;
+}
+
+.dpad .down {
+  bottom: 0;
+  left: 28px;
+}
+
+/* Les voyants allumés indiquent le nombre de manches choisi (de 1 à 5) */
+.round-lights {
+  top: var(--rounds-y);
+  transform: translate(-50%, -50%);
+  display: flex;
+  justify-content: space-between;
+  width: var(--rounds-width);
+  height: 18px;
+  align-items: center;
+}
+
+.round-lights span {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #293d45;
+}
+
+.round-lights .on {
+  background: #d2e8a4;
+}
+
+/* Texte MANCHES aligné sous le bord droit des voyants */
+.console-controls #rounds-label {
+  left: calc(var(--side-x) + var(--rounds-width) / 2);
+  top: calc(var(--rounds-y) + 13px);
+  transform: translateX(-100%);
+  width: max-content;
+  white-space: nowrap;
+  font-size: 8px;
+}
+
+/* Point d'ancrage des quatre boutons : première, précédente, suivante, dernière page */
+.page-controls {
+  top: var(--page-y);
+  width: 0;
+  height: 0;
+}
+
+.page-controls button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--page-size);
+  height: var(--page-size);
+  padding: 0;
+  border: 2px solid #766854;
+  border-radius: 50%;
+  background: #e6ddc9;
+  color: #293d45;
+  font: 14px Arial, sans-serif;
+}
+
+.page-controls .up {
+  left: 0;
+  top: calc(-1 * var(--page-step));
+}
+
+.page-controls .left {
+  left: calc(-1 * var(--page-step));
+  top: 0;
+}
+
+.page-controls .right {
+  left: var(--page-step);
+  top: 0;
+}
+
+.page-controls .down {
+  left: 0;
+  top: var(--page-step);
+}
+
+#leaderboard-page {
+  top: calc(var(--page-y) + var(--page-step) + var(--page-size) / 2 + 12px);
+}
+
+/* État indisponible, survol à la souris et repère de navigation au clavier */
+.console button[aria-disabled="true"] {
+  opacity: .5;
+}
+
+.console button:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.15);
+}
+
+.dpad button:hover:not([aria-disabled="true"]) {
+  background: #ffffff20;
+}
+
+.console button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* État de la connexion affiché sur le bord inférieur de la console */
+.connection {
+  position: absolute;
+  left: 20%;
+  bottom: 14px;
+  color: #b6c4d2;
+  font: 10px Arial, sans-serif;
+}
+
+/* Écran étroit : colonnes empilées et texte plus compact pour rester lisible */
+@media (max-width: 700px) {
+  .console {
+    grid-template-columns: 14% minmax(0, 1fr) 14%;
+    gap: 2%;
+    padding-inline: 8px;
+  }
+
+  .console-screen {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    font-size: 7px;
+  }
+
+  .screen-intro,
+  .screen-menu {
+    grid-template-rows: auto auto;
+  }
+
+  .screen-menu {
+    padding: 24px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--gris);
+  }
+
+  .console-key {
+    border-radius: 12px;
+  }
+
+  .console-controls {
+    font-size: 8px;
+  }
+
+  .console small {
+    font-size: 7px;
+  }
+
+  #rounds-label,
+  .connection {
+    font-size: 7px;
+  }
+
+  .console .scores :is(th, td) {
+    padding: 5px 3px;
+  }
+
+  .scores th:first-child {
+    width: 24px;
+  }
+
+  .scores th:last-child {
+    width: 28px;
+  }
+}
+
+/* Petit ordinateur : poignées plus étroites et commandes recentrées */
+@media (max-width: 1100px) {
+  .console {
+    --control-x: 63.5px;
+    --rounds-width: 99px;
+    --shell-side: 143px;
+  }
+}
+
+/* Tablette : réduction des touches et hauteur de la console adaptée */
+@media (max-width: 850px) {
+  body:has(.console:not([hidden])) {
+    padding: 30px 14px;
+  }
+
+  .console {
+    --control-x: 50.5px;
+    --key-size: 61px;
+    --key-font: 20px;
+    --create-y: 93.5px;
+    --dpad-y: 296px;
+    --dpad-scale: 1.11;
+    --join-y: 312px;
+    --page-y: 151px;
+    --page-step: 28.86px;
+    --page-size: 37.74px;
+    --rounds-y: 384px;
+    --rounds-width: 73px;
+    --shell-side: 115px;
+
+    min-height: 848px;
+  }
+}
+
+/* Téléphone : commandes conservées sur les côtés, avec des dimensions adaptées */
+@media (max-width: 480px) {
+  body:has(.console:not([hidden])) {
+    padding: 20px 7px 30px;
+  }
+
+  .console {
+    --control-x: 29px;
+    --key-size: 43px;
+    --key-font: 15px;
+    --create-y: 73.5px;
+    --dpad-y: 254px;
+    --dpad-scale: .69;
+    --join-y: 266px;
+    --page-y: 148px;
+    --page-step: 17.94px;
+    --page-size: 23.46px;
+    --rounds-y: 323px;
+    --rounds-width: 42px;
+    --shell-side: 67px;
+    --shell-top: 50px;
+    --shell-bottom: 82.692px;
+
+    min-height: 788px;
+  }
+
+  .round-lights span {
+    width: 6px;
+    height: 6px;
+  }
 }
 
 /* =========================================================================
@@ -326,14 +828,16 @@ button.augment strong {
   color: #ef4444;
 }
 
-#final-ranking {
+#final-ranking,
+.scores {
   width: 100%;
   margin: 10px 0 20px;
   border-collapse: collapse;
 }
 
 #final-ranking th,
-#final-ranking td {
+#final-ranking td,
+.scores :is(th, td) {
   padding: 6px 10px;
   border-bottom: 1px solid var(--gris);
 }

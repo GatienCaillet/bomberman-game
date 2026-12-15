@@ -10,45 +10,100 @@
 </head>
 
 <body>
-    <!-- Menu : créer ou rejoindre un salon -->
-    <section id="menu" class="panel">
-        <img class="logo" src="ressources/interface/titres/01-titre-accueil.png" alt="Grenoble Bomber">
+    <!-- Une seule coque pour l'accueil et le salon d'attente -->
+    <main id="console" class="console" data-screen="menu" aria-label="Grenoble Bomber">
+        <aside class="console-controls" aria-label="Commandes de gauche">
+            <button id="create-btn" class="console-key home-command" type="button" aria-label="Créer un salon">A</button>
+            <small class="create-caption home-command">Créer un salon</small>
+            <button id="start-btn" class="console-key lobby-command" type="button" disabled aria-label="Lancer la partie (hôte)">A</button>
+            <small class="create-caption lobby-command">Lancer la partie</small>
+            <div class="dpad" role="group" aria-label="Nombre de manches" aria-describedby="rounds-label">
+                <button class="up" data-step="1" type="button" aria-label="Ajouter une manche">▲</button>
+                <button class="left" data-step="-1" type="button" aria-label="Retirer une manche">◀</button>
+                <button class="right" data-step="1" type="button" aria-label="Ajouter une manche">▶</button>
+                <button class="down" data-step="-1" type="button" aria-label="Retirer une manche">▼</button>
+            </div>
+            <input id="rounds" type="hidden" value="3">
+            <div id="rounds-indicator" class="round-lights" role="img" aria-label="3 manches">
+                <span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span>
+            </div>
+            <output id="rounds-label" aria-live="polite">3 MANCHES</output>
+        </aside>
+        <section id="menu" class="console-screen" aria-label="Écran d'accueil">
+            <!-- À gauche : le logo en haut, l'histoire en bas -->
+            <div class="screen-intro">
+                <h1><img class="home-logo" src="ressources/interface/titres/01-titre-accueil.png"
+                    width="766" height="285" alt="Grenoble Bomber"></h1>
+                <p class="home-story">
+                    À Grenoble, policiers et étudiants ont eu un « petit accrochage ».
+                    Depuis, ils se poursuivent à travers les rues de la ville.
+                    Entre une bombe bien placée et une esquive de dernière seconde,
+                    qui aura le dernier mot ?
+                </p>
+            </div>
+            <!-- À droite : le classement en haut, les champs en bas -->
+            <div class="screen-menu">
+                <section aria-labelledby="leaderboard-title">
+                    <h2 id="leaderboard-title">Classement</h2>
+                    <table class="scores">
+                        <thead><tr><th scope="col">#</th><th scope="col">Joueur</th><th scope="col">Pts</th></tr></thead>
+                        <tbody id="leaderboard-body"></tbody>
+                    </table>
+                    <p id="leaderboard-status" class="muted" role="status">Chargement…</p>
+                </section>
+                <section class="play-fields" aria-label="Créer ou rejoindre un salon">
+                    <label for="pseudo">Ton pseudo
+                        <input id="pseudo" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname">
+                    </label>
+                    <label for="room-code">Code du salon
+                        <input id="room-code" maxlength="4" placeholder="ABCD" autocomplete="off"
+                            autocapitalize="characters" spellcheck="false">
+                    </label>
+                    <p id="menu-error" class="error" role="alert"></p>
+                </section>
+            </div>
+        </section>
 
-        <label>Pseudo
-            <input id="pseudo" maxlength="16" placeholder="Ton pseudo">
-        </label>
+        <!-- Salon : même écran noir et même répartition en deux colonnes -->
+        <section id="lobby" class="console-screen" aria-label="Salon d'attente" hidden>
+            <div class="screen-intro">
+                <h1><img class="home-logo" src="ressources/interface/titres/01-titre-accueil.png"
+                    width="766" height="285" alt="Grenoble Bomber"></h1>
+                <section class="lobby-invite" aria-labelledby="lobby-code-title">
+                    <h2 id="lobby-code-title">Code du salon</h2>
+                    <p id="lobby-code" aria-live="polite"></p>
+                    <p class="muted">Partage ce code avec tes amis pour qu'ils te rejoignent.</p>
+                </section>
+            </div>
+            <div class="screen-menu">
+                <section aria-labelledby="lobby-title">
+                    <h2 id="lobby-title">Joueurs <small id="lobby-count" aria-live="polite"></small></h2>
+                    <ul id="lobby-players" aria-live="polite"></ul>
+                </section>
+                <section class="lobby-status" aria-label="Préparation de la partie">
+                    <h2 id="lobby-rounds"></h2>
+                    <p id="lobby-wait" class="muted" role="status"></p>
+                    <p id="lobby-error" class="error" role="alert"></p>
+                </section>
+            </div>
+        </section>
 
-        <div class="menu-row">
-            <label>Manches
-                <select id="rounds">
-                    <option>1</option>
-                    <option>2</option>
-                    <option selected>3</option>
-                    <option>5</option>
-                </select>
-            </label>
-            <button id="create-btn">Créer un salon</button>
-        </div>
-
-        <div class="menu-row">
-            <input id="room-code" maxlength="4" placeholder="CODE">
-            <button id="join-btn">Rejoindre</button>
-        </div>
-
-        <p id="menu-error" class="error"></p>
-        <p id="connection-status" class="muted">Connexion au serveur…</p>
-    </section>
-
-    <!-- Salon d'attente -->
-    <section id="lobby" class="panel" hidden>
-        <h2>Salon <span id="lobby-code"></span></h2>
-        <p class="muted">Donne ce code aux autres joueurs (2 à 4 joueurs).</p>
-        <ul id="lobby-players"></ul>
-        <button id="start-btn">Lancer la partie</button>
-        <p id="lobby-wait" class="muted">En attente de l'hôte…</p>
-        <p id="lobby-error" class="error"></p>
-        <button id="leave-btn" class="secondary">Quitter</button>
-    </section>
+        <aside class="console-controls right-controls" aria-label="Commandes de droite">
+            <small class="ranking-caption">CLASSEMENT</small>
+            <nav id="leaderboard-pagination" class="page-controls" aria-label="Pages du classement">
+                <button class="up" data-page="first" type="button" disabled aria-label="Première page">⇈</button>
+                <button class="left" data-page="previous" type="button" disabled aria-label="Page précédente">◀</button>
+                <button class="right" data-page="next" type="button" disabled aria-label="Page suivante">▶</button>
+                <button class="down" data-page="last" type="button" disabled aria-label="Dernière page">⇊</button>
+            </nav>
+            <output id="leaderboard-page" aria-live="polite"></output>
+            <button id="join-btn" class="console-key home-command" type="button" aria-label="Rejoindre un salon">B</button>
+            <small class="join-caption home-command">Rejoindre</small>
+            <button id="leave-btn" class="console-key lobby-command" type="button" aria-label="Quitter le salon">B</button>
+            <small class="join-caption lobby-command">Quitter le salon</small>
+        </aside>
+        <p id="connection-status" class="connection" role="status">Connexion au serveur…</p>
+    </main>
 
     <!-- Partie -->
     <main id="game-page" hidden>
