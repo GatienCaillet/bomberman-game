@@ -62,9 +62,36 @@
             <span id="timer"></span>
         </div>
 
-        <div class="game-container">
-            <canvas id="gameCanvas"></canvas>
-            <p id="message"></p>
+        <div class="game-area">
+            <div class="game-container">
+                <canvas id="gameCanvas"></canvas>
+                <p id="message"></p>
+            </div>
+
+            <!-- Panneau de droite : statistiques du joueur et historique des points -->
+            <aside class="hud">
+                <h3>Statistiques</h3>
+                <dl class="hud-stats">
+                    <dt>Coeurs par manche</dt>
+                    <dd id="stat-hearts"></dd>
+                    <dt>Vitesse de déplacement</dt>
+                    <dd id="stat-speed"></dd>
+                    <dt>Bombes simultanées</dt>
+                    <dd id="stat-bombs"></dd>
+                    <dt>Portée des flammes</dt>
+                    <dd id="stat-range"></dd>
+                    <dt>Durée de la mèche</dt>
+                    <dd id="stat-fuse"></dd>
+                    <dt>Flammes transperçantes</dt>
+                    <dd id="stat-piercing"></dd>
+                </dl>
+
+                <hr>
+
+                <h3>Historique des points</h3>
+                <!-- le plus récent en haut -->
+                <ol id="points-history"></ol>
+            </aside>
         </div>
 
         <!-- Scores provisoires, affichés quelques secondes en fin de manche -->
