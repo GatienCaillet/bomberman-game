@@ -157,7 +157,7 @@ function nameOf(playerId) {
 
 // 12345 -> « 12 345 »
 function formatScore(points) {
-    return Math.round(points).toLocaleString("fr-FR");
+    return points.toLocaleString("fr-FR");
 }
 
 // 1500 -> « +1 500 », -300 -> « -300 »
