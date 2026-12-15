@@ -2,7 +2,6 @@
 // Il affiche le dernier état envoyé par le serveur et lui transmet les touches.
 import { NetworkClient } from "./NetworkClient.js";
 import { drawGame, RESSOURCES } from "./render.js";
-import { renderRoundLights } from "./menu.js";
 
 const SOUNDS = {
     bombPlaced: "sons/placement.wav",
@@ -55,6 +54,12 @@ net.onEvent = (event) => {
     switch (event.type) {
         case "roundStarted":
             showMessage(`Manche ${event.round}`);
+            addHistoryLine({ points: null, text: `Manche ${event.round}` });
+            break;
+        case "pointsScored":
+            if (event.playerId === net.playerId) {
+                addHistoryLine({ points: event.points, text: describePoints(event) });
+            }
             break;
         case "playerHit":
             if (event.playerId === net.playerId) showMessage("Touché !");
@@ -113,6 +118,7 @@ function leaveRoom() {
     inRoom = false;
     snapshot = null;
     heldDirections.length = 0;
+    resetHistory();
     showScreen("menu");
 }
 
@@ -143,20 +149,9 @@ $("back-btn").onclick = leaveRoom;
 // ===========================================================================
 
 function showScreen(name) {
-    // L'accueil et le salon partagent la coque ; seule la partie la masque.
-    $("console").hidden = name === "game";
-    $("console").dataset.screen = name;
     $("menu").hidden = name !== "menu";
     $("lobby").hidden = name !== "lobby";
     $("game-page").hidden = name !== "game";
-
-    // Ces commandes concernent l'accueil, pas les réglages d'un salon déjà créé.
-    document.querySelector(".dpad").inert = name !== "menu";
-    $("leaderboard-pagination").inert = name !== "menu";
-
-    if (name === "menu") {
-        renderRoundLights(Number($("rounds").value));
-    }
 }
 
 function getMe() {
@@ -165,6 +160,28 @@ function getMe() {
 
 function nameOf(playerId) {
     return snapshot?.game.players.find((player) => player.id === playerId)?.name ?? "?";
+}
+
+// 12345 -> « 12 345 »
+function formatScore(points) {
+    return points.toLocaleString("fr-FR");
+}
+
+// 1500 -> « +1 500 », -300 -> « -300 »
+function formatGain(points) {
+    return (points >= 0 ? "+" : "") + formatScore(points);
+}
+
+// Ligne de tableau : une cellule par valeur, et la ligne du joueur local en couleur.
+function rankingRow(player, values) {
+    const row = document.createElement("tr");
+    if (player.id === net.playerId) row.classList.add("me");
+    for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+    }
+    return row;
 }
 
 // Le serveur envoie un état toutes les 50 ms : on ne reconstruit une liste
@@ -188,6 +205,8 @@ function updateUi() {
 
     showScreen("game");
     updatePlayerInfo();
+    renderStats();
+    renderScoreboard();
     renderAugmentPanel();
     renderResult();
 }
@@ -195,23 +214,11 @@ function updateUi() {
 function renderLobby() {
     const { game, code, hostId } = snapshot;
     const isHost = hostId === net.playerId;
-    const enoughPlayers = game.players.length >= game.config.minPlayers;
 
     $("lobby-code").textContent = code;
-    $("lobby-count").textContent = `${game.players.length} / ${game.config.maxPlayers}`;
-    $("lobby-rounds").textContent = `${game.config.totalRounds} MANCHES`;
-    renderRoundLights(game.config.totalRounds);
-
-    // La touche A reste à sa place et n'est active que pour l'hôte avec 2 joueurs.
-    $("start-btn").disabled = !isHost || !enoughPlayers;
-
-    if (!isHost) {
-        $("lobby-wait").textContent = "En attente de l'hôte…";
-    } else if (!enoughPlayers) {
-        $("lobby-wait").textContent = "Il faut au moins 2 joueurs pour commencer.";
-    } else {
-        $("lobby-wait").textContent = "Tout le monde est là ? Clique sur A pour lancer la partie.";
-    }
+    $("start-btn").hidden = !isHost;
+    $("start-btn").disabled = game.players.length < game.config.minPlayers;
+    $("lobby-wait").hidden = isHost;
 
     // net.playerId fait partie de la clé : le premier état arrive avant la
     // réponse du serveur qui nous donne notre id
@@ -237,7 +244,7 @@ function updatePlayerInfo() {
     const lost = Math.max(0, me.stats.maxHearts - hearts);
 
     $("name").textContent = me.name;
-    $("score").textContent = `Score : ${me.score}`;
+    $("score").textContent = `Score : ${formatScore(me.score)}`;
     $("lives").textContent = me.alive || game.phase !== "playing"
         ? "❤️".repeat(hearts) + "🖤".repeat(lost)
         : "💀 Éliminé";
@@ -250,6 +257,101 @@ function updatePlayerInfo() {
     $("timer").textContent = game.phase === "playing"
         ? `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
         : "";
+}
+
+// Panneau de droite : statistiques actuelles du joueur local
+function renderStats() {
+    const { game } = snapshot;
+    const stats = getMe()?.stats;
+    if (!stats) return;
+
+    const fuseSeconds = (game.config.bombFuseMs * stats.fuseMultiplier) / 1000;
+    $("stat-hearts").textContent = stats.maxHearts;
+    $("stat-speed").textContent = `x${formatNumber(stats.speed)}`;
+    $("stat-bombs").textContent = stats.maxBombs;
+    $("stat-range").textContent = `${stats.bombRange} cases`;
+    $("stat-fuse").textContent = `${formatNumber(fuseSeconds)} s`;
+    $("stat-piercing").textContent = stats.piercing ? "true" : "false";
+    $("stat-piercing").className = stats.piercing ? "yes" : "no";
+}
+
+// 1.2000000001 -> « 1,2 »
+function formatNumber(value) {
+    return Number(value.toFixed(2)).toLocaleString("fr-FR");
+}
+
+// ---------------------------------------------------------------------------
+// Historique des points du joueur local (le plus récent en premier)
+// ---------------------------------------------------------------------------
+
+const HISTORY_SIZE = 40;
+const pointsHistory = [];
+
+function resetHistory() {
+    pointsHistory.length = 0;
+    $("points-history").replaceChildren();
+}
+
+// Texte d'une ligne d'historique à partir d'un événement « pointsScored »
+function describePoints(event) {
+    const byMe = event.otherId === net.playerId;
+    switch (event.reason) {
+        case "hitsTaken": return byMe ? "touché par ta propre bombe" : `touché par ${nameOf(event.otherId)}`;
+        case "hitsGiven": return `${nameOf(event.otherId)} touché`;
+        case "deaths": return byMe ? "éliminé par ta propre bombe" : `éliminé par ${nameOf(event.otherId)}`;
+        case "obstacles": return "obstacle cassé";
+        case "powerUps": return "bonus ramassé";
+        case "placement": return `${event.place === 1 ? "1re" : `${event.place}e`} place de la manche`;
+        default: return event.reason;
+    }
+}
+
+function addHistoryLine(item) {
+    pointsHistory.unshift(item);
+    pointsHistory.length = Math.min(pointsHistory.length, HISTORY_SIZE);
+
+    $("points-history").replaceChildren(...pointsHistory.map(({ points, text }) => {
+        const line = document.createElement("li");
+        if (points === null) {
+            // séparateur de manche
+            line.className = "history-round";
+            line.textContent = text;
+            return line;
+        }
+        line.className = points >= 0 ? "gain" : "loss";
+        const value = document.createElement("strong");
+        value.textContent = formatGain(points);
+        line.append(value, ` ${text}`);
+        return line;
+    }));
+}
+
+// Scores provisoires entre deux manches : points des actions de la manche,
+// bonus de place et nouveau total, du meilleur total au moins bon.
+function renderScoreboard() {
+    const { game } = snapshot;
+    const show = game.phase === "scoreboard";
+    $("scoreboard").hidden = !show;
+    if (!show) return;
+
+    $("scoreboard-title").textContent = `Scores après la manche ${game.round}/${game.config.totalRounds}`;
+    const seconds = Math.max(0, Math.ceil((game.scoreboardEndsAt - game.time) / 1000));
+    $("scoreboard-timer").textContent = `Choix des augments dans ${seconds} s`;
+
+    const players = [...game.players].sort((a, b) => b.score - a.score);
+    renderOnce("scoreboard", JSON.stringify(players.map((p) => [p.id, p.score, p.roundPoints, p.placeBonus])), () => {
+        $("scoreboard-body").replaceChildren(...players.map((player, index) => {
+            const row = rankingRow(player, [
+                index + 1,
+                player.name,
+                player.inRound ? formatGain(player.roundPoints) : "—",
+                player.inRound ? formatGain(player.placeBonus) : "—",
+                formatScore(player.score),
+            ]);
+            row.lastChild.classList.add("total");
+            return row;
+        }));
+    });
 }
 
 function renderAugmentPanel() {
@@ -293,16 +395,8 @@ function renderResult() {
         b.score - a.score || b.roundWins - a.roundWins || b.kills - a.kills);
 
     renderOnce("ranking", JSON.stringify(ranking.map((p) => [p.id, p.score])), () => {
-        $("ranking-body").replaceChildren(...ranking.map((player, index) => {
-            const row = document.createElement("tr");
-            if (player.id === net.playerId) row.classList.add("me");
-            for (const value of [index + 1, player.name, player.score, player.roundWins, player.kills]) {
-                const cell = document.createElement("td");
-                cell.textContent = value;
-                row.appendChild(cell);
-            }
-            return row;
-        }));
+        $("ranking-body").replaceChildren(...ranking.map((player, index) =>
+            rankingRow(player, [index + 1, player.name, formatScore(player.score), player.roundWins, player.kills])));
     });
 }
 
