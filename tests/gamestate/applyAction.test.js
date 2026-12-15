@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   PHASE,
   DEFAULT_CONFIG,
+  SCORE_RULES,
   createGame,
   applyAction,
   getPlayer,
@@ -58,6 +59,7 @@ describe('applyAction', () => {
       { type: 'join', playerId: 'b' },
       { type: 'start' },
       { type: 'tick', deltaMs: 50 },
+      { type: 'tick', deltaMs: DEFAULT_CONFIG.scoreboardMs },
     ]);
     const choice = getPlayer(state, 'a').augmentOffer[0];
     state = applyAction(state, { type: 'chooseAugment', playerId: 'a', augmentId: choice });
@@ -82,7 +84,8 @@ describe('fonctions pures', () => {
       { type: 'join', playerId: 'b' },
       { type: 'start' },
       { type: 'input', playerId: 'a', input: { direction: 'right', bomb: true } },
-      ...Array.from({ length: 70 }, () => ({ type: 'tick', deltaMs: 50 })),
+      // 3 s de manche puis l'affichage des scores : on finit en phase augment
+      ...Array.from({ length: (3000 + DEFAULT_CONFIG.scoreboardMs) / 50 + 10 }, () => ({ type: 'tick', deltaMs: 50 })),
     ];
 
     // Si une action modifiait l'état gelé, une TypeError serait levée.
@@ -106,7 +109,7 @@ describe('fonctions pures', () => {
 
 describe('partie complète', () => {
   it('enchaîne les manches jusqu’à la fin de la partie', () => {
-    let state = run(createGame({ layout: OPEN_LAYOUT, config: { totalRounds: 3, roundDurationMs: 100 } }), [
+    let state = run(createGame({ layout: OPEN_LAYOUT, config: { totalRounds: 3, roundDurationMs: 100, scoreboardMs: 100 } }), [
       { type: 'join', playerId: 'a' },
       { type: 'join', playerId: 'b' },
       { type: 'start' },
@@ -116,6 +119,8 @@ describe('partie complète', () => {
       assert.equal(state.round, round);
       state = run(state, [{ type: 'tick', deltaMs: 50 }, { type: 'tick', deltaMs: 50 }]);
       if (round < 3) {
+        assert.equal(state.phase, PHASE.SCOREBOARD);
+        state = applyAction(state, { type: 'tick', deltaMs: 100 });
         assert.equal(state.phase, PHASE.AUGMENT);
         for (const player of state.players) {
           state = applyAction(state, { type: 'chooseAugment', playerId: player.id, augmentId: player.augmentOffer[0] });
@@ -124,7 +129,9 @@ describe('partie complète', () => {
     }
 
     assert.equal(state.phase, PHASE.GAME_OVER);
-    assert.ok(state.players.every((player) => player.augments.length === 2 && player.score === 3));
+    // trois manches nulles : chacun reçoit trois fois le bonus de la première place
+    const expected = 3 * SCORE_RULES.placementBonus[0];
+    assert.ok(state.players.every((player) => player.augments.length === 2 && player.score === expected));
     assert.equal(state.winnerId, getResults(state)[0].id);
     assert.equal(state.events.filter((event) => event.type === 'gameOver').length, 1);
   });

@@ -155,6 +155,28 @@ function nameOf(playerId) {
     return snapshot?.game.players.find((player) => player.id === playerId)?.name ?? "?";
 }
 
+// 12345 -> « 12 345 »
+function formatScore(points) {
+    return points.toLocaleString("fr-FR");
+}
+
+// 1500 -> « +1 500 », -300 -> « -300 »
+function formatGain(points) {
+    return (points >= 0 ? "+" : "") + formatScore(points);
+}
+
+// Ligne de tableau : une cellule par valeur, et la ligne du joueur local en couleur.
+function rankingRow(player, values) {
+    const row = document.createElement("tr");
+    if (player.id === net.playerId) row.classList.add("me");
+    for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+    }
+    return row;
+}
+
 // Le serveur envoie un état toutes les 50 ms : on ne reconstruit une liste
 // que si son contenu a changé, sinon un clic tomberait sur un bouton remplacé.
 const lastRendered = {};
@@ -176,6 +198,7 @@ function updateUi() {
 
     showScreen("game");
     updatePlayerInfo();
+    renderScoreboard();
     renderAugmentPanel();
     renderResult();
 }
@@ -213,7 +236,7 @@ function updatePlayerInfo() {
     const lost = Math.max(0, me.stats.maxHearts - hearts);
 
     $("name").textContent = me.name;
-    $("score").textContent = `Score : ${me.score}`;
+    $("score").textContent = `Score : ${formatScore(me.score)}`;
     $("lives").textContent = me.alive || game.phase !== "playing"
         ? "❤️".repeat(hearts) + "🖤".repeat(lost)
         : "💀 Éliminé";
@@ -226,6 +249,34 @@ function updatePlayerInfo() {
     $("timer").textContent = game.phase === "playing"
         ? `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
         : "";
+}
+
+// Scores provisoires entre deux manches : points des actions de la manche,
+// bonus de place et nouveau total, du meilleur total au moins bon.
+function renderScoreboard() {
+    const { game } = snapshot;
+    const show = game.phase === "scoreboard";
+    $("scoreboard").hidden = !show;
+    if (!show) return;
+
+    $("scoreboard-title").textContent = `Scores après la manche ${game.round}/${game.config.totalRounds}`;
+    const seconds = Math.max(0, Math.ceil((game.scoreboardEndsAt - game.time) / 1000));
+    $("scoreboard-timer").textContent = `Choix des augments dans ${seconds} s`;
+
+    const players = [...game.players].sort((a, b) => b.score - a.score);
+    renderOnce("scoreboard", JSON.stringify(players.map((p) => [p.id, p.score, p.roundPoints, p.placeBonus])), () => {
+        $("scoreboard-body").replaceChildren(...players.map((player, index) => {
+            const row = rankingRow(player, [
+                index + 1,
+                player.name,
+                player.inRound ? formatGain(player.roundPoints) : "—",
+                player.inRound ? formatGain(player.placeBonus) : "—",
+                formatScore(player.score),
+            ]);
+            row.lastChild.classList.add("total");
+            return row;
+        }));
+    });
 }
 
 function renderAugmentPanel() {
@@ -269,16 +320,8 @@ function renderResult() {
         b.score - a.score || b.roundWins - a.roundWins || b.kills - a.kills);
 
     renderOnce("ranking", JSON.stringify(ranking.map((p) => [p.id, p.score])), () => {
-        $("ranking-body").replaceChildren(...ranking.map((player, index) => {
-            const row = document.createElement("tr");
-            if (player.id === net.playerId) row.classList.add("me");
-            for (const value of [index + 1, player.name, player.score, player.roundWins, player.kills]) {
-                const cell = document.createElement("td");
-                cell.textContent = value;
-                row.appendChild(cell);
-            }
-            return row;
-        }));
+        $("ranking-body").replaceChildren(...ranking.map((player, index) =>
+            rankingRow(player, [index + 1, player.name, formatScore(player.score), player.roundWins, player.kills])));
     });
 }
 

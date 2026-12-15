@@ -33,10 +33,11 @@ const TILE = Object.freeze({
 });
 
 // Une partie passe par ces phases :
-// lobby -> playing -> augment -> playing -> augment -> ... -> gameOver
+// lobby -> playing -> scoreboard -> augment -> playing -> ... -> gameOver
 const PHASE = Object.freeze({
   LOBBY: 'lobby', // les joueurs rejoignent la partie
   PLAYING: 'playing', // une manche est en cours
+  SCOREBOARD: 'scoreboard', // scores provisoires affichés quelques secondes
   AUGMENT: 'augment', // entre deux manches, chaque joueur choisit un augment
   GAME_OVER: 'gameOver', // toutes les manches sont jouées, le meilleur score gagne
 });
@@ -67,7 +68,28 @@ const DEFAULT_CONFIG = Object.freeze({
   obstacleDensity: 0.5, // part des rues libres remplies de cônes et poubelles
   powerUpDropChance: 0.3, // probabilité qu'un obstacle détruit libère un bonus
   augmentChoices: 3, // nombre d'augments proposés entre deux manches
+  scoreboardMs: 8000, // durée d'affichage des scores entre deux manches
 });
+
+// Score « arcade » : chaque action rapporte ou coûte des points tout de
+// suite, puis un bonus de place est ajouté en fin de manche.
+const SCORE_RULES = Object.freeze({
+  hitOpponent: 500, // retirer un coeur à un adversaire (l'éliminer compris)
+  obstacle: 50, // cône ou poubelle détruit par sa bombe
+  powerUp: 200, // bonus ramassé
+  hitTaken: -300, // perdre un coeur
+  death: -500, // être éliminé (s'ajoute au coeur perdu)
+  // bonus de fin de manche, du premier au dernier ; les ex æquo ont le même bonus
+  placementBonus: Object.freeze([3000, 2000, 1000, 0]),
+});
+
+// Ajoute (ou retire) des points au score du joueur, qui peut devenir négatif.
+function addPoints(player, points, stat) {
+  if (!player) return;
+  player.score += points;
+  player.roundPoints += points;
+  if (stat) player.scoreBreakdown[stat] += 1;
+}
 
 // Statistiques d'un joueur sans aucun bonus ni augment.
 const BASE_STATS = Object.freeze({
@@ -373,6 +395,7 @@ function getResults(state) {
       id: player.id,
       name: player.name,
       score: player.score,
+      scoreBreakdown: { ...player.scoreBreakdown },
       roundWins: player.roundWins,
       kills: player.kills,
       deaths: player.deaths,
@@ -640,6 +663,7 @@ function createGame({ seed = 1, config = {}, layout = null } = {}) {
     time: 0, // temps écoulé depuis la création de la partie
     round: 0,
     roundEndsAt: null,
+    scoreboardEndsAt: null, // fin de l'affichage des scores entre deux manches
     map: [],
     objects: [], // décor à dessiner (bâtiments, végétation, obstacles)
     players: [],
@@ -670,7 +694,11 @@ function createPlayer(id, name) {
     augmentOffer: [], // augments proposés en phase « augment »
     inRound: false, // participe à la manche en cours
     eliminatedAt: null, // instant de l'élimination pendant la manche
-    score: 0, // total des points de toutes les manches
+    score: 0, // score de la partie, mis à jour à chaque action (voir SCORE_RULES)
+    roundPoints: 0, // points gagnés ou perdus par les actions de la manche en cours
+    placeBonus: 0, // bonus de place reçu à la fin de la dernière manche
+    // nombre d'actions qui ont rapporté ou coûté des points, sur toute la partie
+    scoreBreakdown: { hitsGiven: 0, hitsTaken: 0, obstacles: 0, powerUps: 0, deaths: 0 },
     roundWins: 0,
     kills: 0,
     deaths: 0,
@@ -779,6 +807,8 @@ function startRound(draft) {
       invincibleUntil: 0,
       moving: false,
       input: { direction: null, bomb: false },
+      roundPoints: 0,
+      placeBonus: 0,
       augmentOffer: [],
     });
   });
@@ -797,30 +827,58 @@ function checkRoundEnd(draft) {
   endRound(draft, roundWinner);
 }
 
-// Distribue les points de la manche, puis passe aux augments ou termine la
-// partie si c'était la dernière manche (ou s'il ne reste qu'un joueur connecté).
+// Ajoute les points de la manche au total, puis affiche les scores
+// provisoires, ou termine la partie si c'était la dernière manche (ou s'il
+// ne reste qu'un joueur connecté).
 function endRound(draft, roundWinner) {
   const winnerId = roundWinner?.id ?? null;
   const ranking = getRoundRanking(draft, winnerId);
-  for (const { playerId, points } of ranking) getPlayer(draft, playerId).score += points;
+  scoreRound(draft, ranking);
   if (roundWinner) roundWinner.roundWins += 1;
   draft.bombs = [];
   emit(draft, 'roundEnded', { round: draft.round, winnerId, ranking });
 
-  const connected = draft.players.filter((player) => player.connected);
-  const isLastRound = draft.round >= draft.config.totalRounds;
-  const notEnoughPlayers = connected.length < 2;
+  if (draft.round >= draft.config.totalRounds || !hasEnoughPlayers(draft)) {
+    endGame(draft);
+    return;
+  }
 
-  if (isLastRound || notEnoughPlayers) {
-    draft.phase = PHASE.GAME_OVER;
-    draft.winnerId = getResults(draft)[0]?.id ?? null;
-    emit(draft, 'gameOver', { winnerId: draft.winnerId, results: getResults(draft) });
+  draft.phase = PHASE.SCOREBOARD;
+  draft.scoreboardEndsAt = draft.time + draft.config.scoreboardMs;
+}
+
+// Ajoute à chaque participant le bonus de sa place dans la manche
+// (les ex æquo ont le même bonus). Un joueur qui a quitté n'en reçoit pas.
+function scoreRound(draft, ranking) {
+  const bonuses = SCORE_RULES.placementBonus;
+  for (const { playerId, points } of ranking) {
+    const place = ranking.findIndex((other) => other.points === points);
+    const player = getPlayer(draft, playerId);
+    player.placeBonus = player.connected ? bonuses[Math.min(place, bonuses.length - 1)] : 0;
+    player.score += player.placeBonus;
+  }
+}
+
+function hasEnoughPlayers(draft) {
+  return draft.players.filter((player) => player.connected).length >= 2;
+}
+
+function endGame(draft) {
+  draft.phase = PHASE.GAME_OVER;
+  draft.winnerId = getResults(draft)[0]?.id ?? null;
+  emit(draft, 'gameOver', { winnerId: draft.winnerId, results: getResults(draft) });
+}
+
+// Après l'affichage des scores : chaque joueur connecté reçoit son offre.
+function startAugmentPhase(draft) {
+  if (!hasEnoughPlayers(draft)) {
+    endGame(draft);
     return;
   }
 
   draft.phase = PHASE.AUGMENT;
-  for (const player of connected) {
-    player.augmentOffer = drawAugmentOffer(draft, player);
+  for (const player of draft.players) {
+    if (player.connected) player.augmentOffer = drawAugmentOffer(draft, player);
   }
 }
 
@@ -859,15 +917,22 @@ function startRoundIfEveryoneChose(draft) {
 // ===========================================================================
 
 /**
- * Fait avancer la manche de deltaMs millisecondes.
+ * Fait avancer la manche (ou l'affichage des scores) de deltaMs millisecondes.
  * Ordre d'une étape : bombes demandées, déplacements, ramassage des bonus,
  * explosions, extinction des flammes, dégâts, fin de manche.
  */
 function tick(state, deltaMs) {
-  if (state.phase !== PHASE.PLAYING || !(deltaMs >= 0)) return state;
+  const isRunning = state.phase === PHASE.PLAYING || state.phase === PHASE.SCOREBOARD;
+  if (!isRunning || !(deltaMs >= 0)) return state;
 
   const draft = clone(state);
   draft.time += deltaMs;
+
+  if (draft.phase === PHASE.SCOREBOARD) {
+    removeExpiredFlames(draft); // les dernières flammes finissent de s'éteindre
+    if (draft.time >= draft.scoreboardEndsAt) startAugmentPhase(draft);
+    return draft;
+  }
 
   placeRequestedBombs(draft);
   movePlayers(draft, deltaMs);
@@ -1027,6 +1092,7 @@ function collectPowerUps(draft) {
     if (!powerUp) return;
 
     draft.players[index] = POWER_UPS[powerUp.type].apply(player);
+    addPoints(draft.players[index], SCORE_RULES.powerUp, 'powerUps');
     draft.powerUps = draft.powerUps.filter((item) => item.id !== powerUp.id);
     emit(draft, 'powerUpCollected', { playerId: player.id, powerUpType: powerUp.type });
   });
@@ -1055,16 +1121,17 @@ function explodeBomb(draft, bomb) {
 
   for (const cell of cells) {
     draft.flames.push({ x: cell.x, y: cell.y, ownerId: bomb.ownerId, expiresAt });
-    if (getTile(draft, cell.x, cell.y) === TILE.OBSTACLE) destroyObstacle(draft, cell);
+    if (getTile(draft, cell.x, cell.y) === TILE.OBSTACLE) destroyObstacle(draft, cell, bomb.ownerId);
   }
 
   emit(draft, 'bombExploded', { bombId: bomb.id, ownerId: bomb.ownerId, cells });
 }
 
 // Retire l'obstacle de la grille et du décor, puis tire au sort un bonus.
-function destroyObstacle(draft, cell) {
+function destroyObstacle(draft, cell, ownerId) {
   draft.map[cell.y][cell.x] = TILE.EMPTY;
   draft.objects = draft.objects.filter((object) => !(object.destructible && samePosition(object, cell)));
+  addPoints(getPlayer(draft, ownerId), SCORE_RULES.obstacle, 'obstacles');
   emit(draft, 'obstacleDestroyed', { x: cell.x, y: cell.y });
 
   if (random(draft) >= draft.config.powerUpDropChance) return;
@@ -1090,6 +1157,10 @@ function damagePlayersInFlames(draft) {
 // Sans coeur restant, il est éliminé.
 function hitPlayer(draft, player, attackerId) {
   player.hearts -= 1;
+  addPoints(player, SCORE_RULES.hitTaken, 'hitsTaken');
+  const attacker = getPlayer(draft, attackerId);
+  const isOpponent = attacker && attacker.id !== player.id;
+  if (isOpponent) addPoints(attacker, SCORE_RULES.hitOpponent, 'hitsGiven');
 
   if (player.hearts > 0) {
     player.invincibleUntil = draft.time + draft.config.invincibilityMs;
@@ -1100,8 +1171,8 @@ function hitPlayer(draft, player, attackerId) {
   player.alive = false;
   player.eliminatedAt = draft.time;
   player.deaths += 1;
-  const attacker = getPlayer(draft, attackerId);
-  if (attacker && attacker.id !== player.id) attacker.kills += 1;
+  addPoints(player, SCORE_RULES.death, 'deaths');
+  if (isOpponent) attacker.kills += 1;
   emit(draft, 'playerDied', { playerId: player.id, killerId: attackerId });
 }
 
@@ -1143,6 +1214,7 @@ export {
   DESTRUCTIBLES,
   POWER_UPS,
   AUGMENTS,
+  SCORE_RULES,
   // actions (retournent un nouvel état)
   createGame,
   addPlayer,

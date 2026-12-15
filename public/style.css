@@ -267,7 +267,7 @@ select {
 }
 
 /* =========================================================================
-   Fenêtres par-dessus la partie : choix d'augment et fin de partie
+   Fenêtres par-dessus la partie : scores, choix d'augment et fin de partie
    ========================================================================= */
 
 .overlay {
@@ -326,14 +326,23 @@ button.augment strong {
   color: #ef4444;
 }
 
-#final-ranking {
+.ranking {
   width: 100%;
   margin: 10px 0 20px;
   border-collapse: collapse;
+  /* chiffres de même largeur : les scores restent alignés */
+  font-variant-numeric: tabular-nums;
 }
 
-#final-ranking th,
-#final-ranking td {
+.ranking th,
+.ranking td {
   padding: 6px 10px;
   border-bottom: 1px solid var(--gris);
+}
+
+/* total de la partie dans le tableau des scores */
+.ranking .total {
+  color: var(--jaune);
+  font-size: 20px;
+  font-weight: bold;
 }
