@@ -141,6 +141,14 @@ $("start-btn").onclick = async () => {
     }
 };
 
+$("lobby-btn").onclick = async () => {
+    try {
+        await net.backToLobby();
+    } catch (error) {
+        showMessage(error.message);
+    }
+};
+
 $("leave-btn").onclick = leaveRoom;
 $("back-btn").onclick = leaveRoom;
 
@@ -383,6 +391,7 @@ function renderResult() {
     $("game-result").hidden = !show;
     if (!show) return;
 
+    $("lobby-btn").hidden = snapshot.hostId !== net.playerId;
     const won = game.winnerId === net.playerId;
     $("result-title").textContent = won ? "VICTOIRE" : "DÉFAITE";
     $("result-title").className = "result-title " + (won ? "win" : "lose");
@@ -394,7 +403,7 @@ function renderResult() {
     const ranking = [...game.players].sort((a, b) =>
         b.score - a.score || b.roundWins - a.roundWins || b.kills - a.kills);
 
-    renderOnce("ranking", JSON.stringify(ranking.map((p) => [p.id, p.score])), () => {
+    renderOnce("ranking", JSON.stringify(ranking.map((p) => [p.id, p.score, p.roundWins, p.kills])), () => {
         $("ranking-body").replaceChildren(...ranking.map((player, index) =>
             rankingRow(player, [index + 1, player.name, formatScore(player.score), player.roundWins, player.kills])));
     });
