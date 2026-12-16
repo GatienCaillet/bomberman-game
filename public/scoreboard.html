@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classement</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+
+    body {
+      align-items: flex-start;
+    }
+
+    .scoreboard-wrapper {
+      width: 95%;
+      max-width: 920px;
+      margin-top: 30px;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px; 
+    }
+
+    /*==============
+      Bouton menu 
+    ================ */
+
+    .back-btn {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+      
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+
+      background-color: var(--fond-panneau);
+      border: 2px solid var(--or);
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 14px;
+
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s;
+      /* effet easing wizard bézier */
+    }
+
+    .back-btn:hover {
+      transform: scale(1.1);
+      background-color: var(--jaune);
+      color: #191c26;
+    }
+
+
+    /* ===========
+        Logo classement
+        =========== */
+
+    .title-logo {
+      display: block;
+      margin: 0 auto;
+      width: 400px;
+      max-width: 100%;
+      image-rendering: pixelated;
+    }
+
+    
+    /* =============
+      cadre et onglets 
+      =============*/
+    .folder-outer {
+      width: 100%;
+      background-color: rgba(30, 41, 59, 0.92);
+      border: 3px solid var(--or);
+      border-radius: 18px;
+      padding: 12px 14px 14px;
+    }
+
+    /* Onglets à droite */
+    .folder-tabs {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-right: 14px;
+    }
+
+    .folder-tabs button {
+      background-color: #1e293b;
+      color: #9ca3af;
+      border: none;
+      border-radius: 10px 10px 0 0;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .folder-tabs button:hover {
+      background-color: #273549;
+      color: white;
+    }
+
+    /* L'onglet actif se fond dans la feuille intérieure sans bordure */
+    .folder-tabs button.active {
+      background-color: #0f172a;
+      color: var(--jaune);
+    }
+
+    /* cadre intérieure sans bordure jaune */
+    .folder-inner {
+      background-color: #0f172a;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      overflow-x: auto;
+    }
+
+    /*=============
+      tableau des scores
+      ============= */
+
+    .ranking {
+      width: 100%;
+      margin: 0;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .ranking th {
+      color: #9ca3af;
+      font-size: 12px;
+      text-transform: uppercase;
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+
+    .ranking td {
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.55);
+      white-space: nowrap;
+    }
+
+    .ranking tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ranking tbody tr:hover td {
+      background-color: rgba(255, 255, 255, 0.03);
+    } 
+
+    /*============ 
+    Couleurs du podium (#1 Or, #2 Argent, #3 Bronze) 
+    ===============*/
+    .rank-1 {
+      color: #facc15;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .rank-2 {
+      color: #e2e8f0;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .rank-3 {
+      color: #e08e45;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .rank-other {
+      color: #9ca3af;
+    }
+
+    .player-cell {
+      font-weight: bold;
+      color: white;
+    }
+
+    .score-cell {
+      color: var(--jaune);
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .stat-cell {
+      color: #cbd5e1;
+      text-align: center;
+    }
+
+    .date-cell {
+      font-size: 12px;
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="back-btn">← Menu</a>
+
+  <div class="scoreboard-wrapper">
+      <img
+        class="title-logo"
+        src="ressources/interface/titres/03-titre-classement.png"
+        alt="Classement"
+      />
+
+
+    <main class="folder-outer">
+      <nav class="folder-tabs" id="tabs" aria-label="Filtrer par nombre de rounds">
+        <button class="active" data-rounds="">Toutes</button>
+        <button data-rounds="1">1 round</button>
+        <button data-rounds="2">2 rounds</button>
+        <button data-rounds="3">3 rounds</button>
+        <button data-rounds="5">5 rounds</button>
+        <button data-rounds="8">8 rounds</button>
+      </nav>
+
+      <div class="folder-inner">
+        <table class="ranking">
+          <thead>
+            <tr>
+              <th>Rang</th>
+              <th>Joueur</th>
+              <th>Score</th>
+              <th>Mode</th>
+              <th>Wins</th>
+              <th>Kills / Morts</th>
+              <th>Obstacles</th>
+              <th>Coups +</th>
+              <th>Coups -</th>
+              <th>Bonus</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="scores-body">
+            <tr>
+              <td colspan="8" class="muted">Chargement...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const tbody = document.getElementById('scores-body');
+    const tabs = document.getElementById('tabs');
+
+    // Évite qu'un pseudo avec des caractères spéciaux casse le HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) +
+        ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }   
+
+    async function loadScores(rounds = '') {
+      tbody.innerHTML = '<tr><td colspan="8" class="muted">Chargement...</td></tr>';
+
+      try {
+        const url = rounds ? `/api/scores?rounds=${encodeURIComponent(rounds)}` : '/api/scores';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const scores = await res.json();
+
+        if (!Array.isArray(scores) || scores.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="muted">Aucune partie enregistrée pour ce mode.</td></tr>';
+          return;
+        }
+
+        // Construit chaque ligne du tableau à partir des données MongoDB
+        tbody.innerHTML = scores.map((entry, i) => {
+          const b = entry.scoreBreakdown || {};
+          const rankClass = i < 3 ? `rank-${i + 1}` : 'rank-other';
+          const rankText = i < 3 ? `#${i + 1}` : `${i + 1}`;
+
+          return `
+            <tr>
+              <td class="${rankClass}">${rankText}</td>
+              <td class="player-cell">${escapeHtml(entry.name || 'Anonyme')}</td>
+              <td class="score-cell">${entry.score ?? 0} pts</td>
+              <td>${entry.totalRounds ?? '?'}r</td>
+              <td class="stat-cell">${entry.roundWins ?? 0}</td>
+              <td>${entry.kills ?? 0} / ${entry.deaths ?? 0}</td>
+              <td class="stat-cell">${b.obstacles ?? 0}</td>
+              <td class="stat-cell">${b.hitsGiven ?? 0}</td>
+              <td class="stat-cell">${b.hitsTaken ?? 0}</td>
+              <td class="stat-cell">${b.powerUps ?? 0}</td>
+              <td class="date-cell">${formatDate(entry.createdAt)}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="11" class="error">Erreur : ${err.message}</td></tr>`;
+      }
+    }
+        /*tbody.innerHTML = '';
+
+        scores.forEach((entry, i) => {
+          const tr = document.createElement('tr');
+          const b = entry.scoreBreakdown || {};
+
+          // 1. Rang : #1 Or, #2 Argent, #3 Bronze, puis 4, 5, 6... sans #
+          const tdRank = document.createElement('td');
+          if (i === 0) {
+            tdRank.className = 'rank-1';
+            tdRank.textContent = '#1';
+          } else if (i === 1) {
+            tdRank.className = 'rank-2';
+            tdRank.textContent = '#2';
+          } else if (i === 2) {
+            tdRank.className = 'rank-3';
+            tdRank.textContent = '#3';
+          } else {
+            tdRank.className = 'rank-other';
+            tdRank.textContent = `${i + 1}`;
+          }
+
+          // 2. Joueur
+          const tdName = document.createElement('td');
+          tdName.className = 'player-cell';
+          tdName.textContent = entry.name || 'Anonyme';
+
+          // 3. Score
+          const tdScore = document.createElement('td');
+          tdScore.className = 'score-cell';
+          tdScore.textContent = `${entry.score ?? 0} pts`;
+
+          // 4. Mode
+          const tdMode = document.createElement('td');
+          tdMode.textContent = `${entry.totalRounds ?? '?'}r`;
+
+          // 5. Manches gagnées
+          const tdWins = document.createElement('td');
+          tdWins.textContent = entry.roundWins ?? 0;
+
+          // 6. Kills / Morts
+          const tdKD = document.createElement('td');
+          tdKD.textContent = `${entry.kills ?? 0} / ${entry.deaths ?? 0}`;
+
+          // 7. Détail des points en petits badges
+          const tdDetails = document.createElement('td');
+          const box = document.createElement('div');
+          box.className = 'breakdown-list';
+          box.append(
+            createStatTag('Obstacles', b.obstacles),
+            createStatTag('Coups +', b.hitsGiven),
+            createStatTag('Coups -', b.hitsTaken),
+            createStatTag('Bonus', b.powerUps)
+          );
+          tdDetails.appendChild(box);
+
+          // 8. Date
+          const tdDate = document.createElement('td');
+          tdDate.className = 'date-cell';
+          tdDate.textContent = formatDate(entry.createdAt);
+
+          tr.append(tdRank, tdName, tdScore, tdMode, tdWins, tdKD, tdDetails, tdDate);
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="error">Erreur : ${err.message}</td></tr>`;
+      }
+    }
+*/
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rounds]');
+      if (!btn) return;
+
+      tabs.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadScores(btn.dataset.rounds);
+    });
+
+    loadScores();
+  </script>
+</body>
+</html>
