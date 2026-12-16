@@ -1,6 +1,6 @@
 import {
   PHASE, createGame, addPlayer, removePlayer, startGame, setInput,
-  chooseAugment, tick, clearEvents, getAugmentCatalog,
+  chooseAugment, returnToLobby, tick, clearEvents, getAugmentCatalog,
 } from '../game/GameState.js';
 
 //ticks par ms
@@ -44,7 +44,9 @@ export class RoomManager {
     if (room.state.phase !== PHASE.LOBBY) return { ok: false, error: 'Partie déjà commencée' };
     if (room.state.players.length >= room.state.config.maxPlayers) return { ok: false, error: 'Salon plein' };
 
-    room.state = addPlayer(room.state, { id: socket.id, name: String(name ?? '').slice(0, 16) });
+    const playerName = this.resolveName(room, name);
+    if (!playerName) return { ok: false, error: 'Ce pseudo est déjà pris dans ce salon' };
+    room.state = addPlayer(room.state, { id: socket.id, name: playerName });
     socket.join(room.code);
     this.socketToRoom.set(socket.id, room.code);
     this.publish(room);
@@ -137,6 +139,20 @@ export class RoomManager {
     if (room.state.phase === PHASE.GAME_OVER) this.stopLoop(room);
   }
 
+  //pour retourner au lobby après une partie
+  backToLobby(socket) {
+    const room = this.getRoomOf(socket);
+    if (!room) return { ok: false, error: 'Pas dans un salon' };
+    if (room.hostId !== socket.id) return { ok: false, error: "Seul l'hôte peut revenir au lobby" };
+
+    const next = returnToLobby(room.state);
+    if (next === room.state) return { ok: false, error: "La partie n'est pas terminée" };
+
+    room.state = next;
+    this.publish(room);
+    return { ok: true };
+}
+
   // ----------UTILITAIRES ROOM------------------------------------------------------------------
 
   getRoomOf(socket) {
@@ -150,4 +166,17 @@ export class RoomManager {
     } while (this.rooms.has(code));
     return code;
   }
+
+  //sert a voir si le nom est déjà pris ou pas
+  //si aucun nom n'est écrit, on donne Joueur X
+  resolveName(room, rawName) {
+  const taken = room.state.players.map((p) => p.name.toLowerCase());
+  const name = String(rawName ?? '').trim().slice(0, 16);
+  if (name !== '') return taken.includes(name.toLowerCase()) ? null : name;
+
+  let n = room.state.players.length + 1;
+  while (taken.includes(`joueur ${n}`)) n += 1;
+  return `Joueur ${n}`;
+}
+  
 }
