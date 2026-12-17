@@ -84,10 +84,14 @@ function onPhaseChange(phase) {
     if (phase === "playing") {
         net.lastDirection = null;
         sendHeldDirection();
-        setMusic(true);
-    } else if (phase === "lobby" || phase === "gameOver") {
-        setMusic(false);
     }
+
+    //musique au lobby
+    if (phase === "lobby") setMusic("lobby");
+    //rien pendant le classement
+    else if (phase === "gameOver") setMusic(null);
+    //musique pendant la partie
+    else setMusic("game");
 }
 
 // ===========================================================================
@@ -120,6 +124,7 @@ function leaveRoom() {
     snapshot = null;
     heldDirections.length = 0;
     resetHistory();
+    setMusic("lobby");
     showScreen("menu");
 }
 
@@ -417,17 +422,46 @@ function playSound(path) {
     sound.play().catch(() => {});
 }
 
-const music = new Audio(RESSOURCES + "musiques/main.ogg");
-music.loop = true;
-music.volume = 0.25;
+// ===========================================================================
+// Musique
+// ===========================================================================
 
-function setMusic(on) {
-    if (on) {
-        music.play().catch(() => {});
-    } else {
-        music.pause();
-        music.currentTime = 0;
+let muted = localStorage.getItem("muted") === "1";
+
+const TRACKS = {
+    lobby: new Audio(RESSOURCES + "musiques/lobby.ogg"),
+    game: new Audio(RESSOURCES + "musiques/main.ogg"),
+};
+for (const track of Object.values(TRACKS)) {
+    track.loop = true;
+    track.volume = 0.25;
+    track.muted = muted;
+}
+
+//piste qu'on veut jouer
+//null pour silence
+let currentTrack = null;
+
+function setMusic(name) {
+    if (name === currentTrack) return;
+    if (currentTrack) {
+        TRACKS[currentTrack].pause();
+        TRACKS[currentTrack].currentTime = 0;
     }
+    currentTrack = name;
+    playCurrentTrack();
+}
+
+function playCurrentTrack() {
+    if (currentTrack) TRACKS[currentTrack].play().catch(() => {});
+}
+
+// Si le navigateur a bloqué la lecture, on réessaie au premier clic ou à la première touche.
+// Une fois la musique lancée, `paused` vaut false et ces écouteurs ne font plus rien.
+for (const type of ["click", "keydown"]) {
+    document.addEventListener(type, () => {
+        if (currentTrack && TRACKS[currentTrack].paused) playCurrentTrack();
+    });
 }
 
 // ===========================================================================
@@ -484,4 +518,5 @@ function renderLoop() {
 }
 
 showScreen("menu");
+setMusic("lobby");
 renderLoop();
