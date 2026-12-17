@@ -160,6 +160,7 @@ export class RoomManager {
     if (next === room.state) return { ok: false, error: "La partie n'est pas terminée" };
 
     room.state = next;
+    room.saved = false
     this.publish(room);
     return { ok: true };
 }
