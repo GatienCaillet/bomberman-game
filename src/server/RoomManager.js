@@ -1,7 +1,8 @@
 import {
   PHASE, createGame, addPlayer, removePlayer, startGame, setInput,
-  chooseAugment, returnToLobby, tick, clearEvents, getAugmentCatalog,
+  chooseAugment, tick, clearEvents, getAugmentCatalog, getResults
 } from '../game/GameState.js';
+import { sauvegarderFinDePartie } from '../db/saveGame.js';
 
 //ticks par ms
 const TICK_MS = 50;
@@ -136,7 +137,17 @@ export class RoomManager {
     room.state = clearEvents(room.state);
 
     //si on est en phase de game over alors.......
-    if (room.state.phase === PHASE.GAME_OVER) this.stopLoop(room);
+    if (room.state.phase === PHASE.GAME_OVER) {
+      this.stopLoop(room);
+      if (!room.saved){
+        room.saved = true;
+        const results = getResults(room.state);
+        sauvegarderFinDePartie(results, {
+          totalRounds: room.state.config?.totalRounds,
+          roomCode: room.code,
+        });
+      }
+    }
   }
 
   //pour retourner au lobby après une partie
