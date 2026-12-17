@@ -82,10 +82,11 @@ net.onEvent = (event) => {
 
 function onPhaseChange(phase) {
     if (phase === "playing") {
-        // Le serveur remet les entrées à zéro au début d'une manche :
-        // on oublie la dernière direction envoyée et on renvoie celle maintenue.
         net.lastDirection = null;
         sendHeldDirection();
+        setMusic(true);
+    } else if (phase === "lobby" || phase === "gameOver") {
+        setMusic(false);
     }
 }
 
@@ -414,6 +415,19 @@ function playSound(path) {
     sound.volume = 0.4;
     // le navigateur peut refuser le son tant que la page n'a pas été cliquée
     sound.play().catch(() => {});
+}
+
+const music = new Audio(RESSOURCES + "musiques/main.ogg");
+music.loop = true;
+music.volume = 0.25;
+
+function setMusic(on) {
+    if (on) {
+        music.play().catch(() => {});
+    } else {
+        music.pause();
+        music.currentTime = 0;
+    }
 }
 
 // ===========================================================================
