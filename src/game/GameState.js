@@ -1182,6 +1182,31 @@ function hitPlayer(draft, player, attackerId) {
   emit(draft, 'playerDied', { playerId: player.id, killerId: attackerId });
 }
 
+function returnToLobby(state) {
+  if (state.phase !== PHASE.GAME_OVER) return state;
+  const draft = clone(state);
+
+  draft.players = draft.players
+    .filter((player) => player.connected)
+    .map((player) => createPlayer(player.id, player.name));
+
+  //on reprend bien la même partie
+  //pour cela on remet tout a zéro
+  Object.assign(draft, {
+    phase: PHASE.LOBBY,
+    round: 0,
+    roundEndsAt: null,
+    map: [],
+    objects: [],
+    bombs: [],
+    flames: [],
+    powerUps: [],
+    winnerId: null,
+    scoreboardEndsAt: null,
+  });
+  return draft;
+}
+
 // ===========================================================================
 // Point d'entrée unique pour le serveur
 // ===========================================================================
@@ -1231,6 +1256,7 @@ export {
   tick,
   clearEvents,
   applyAction,
+  returnToLobby,
   // lecture de l'état
   getPlayer,
   getTile,

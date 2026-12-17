@@ -37,6 +37,9 @@ io.on('connection', (socket) => {
 
   //fermeture d'onglet/perte réseau/timeout du heartbeat
   socket.on('disconnect', () => rooms.leave(socket));
+
+  //retourner au lobby
+  socket.on('room:lobby', (_, ack) => reply(ack, rooms.backToLobby(socket)));
 });
 
 // Pôle 4 : connexion à MongoDB
