@@ -1,6 +1,6 @@
 import {
   PHASE, createGame, addPlayer, removePlayer, startGame, setInput,
-  chooseAugment, tick, clearEvents, getAugmentCatalog, getResults
+  chooseAugment, tick, returnToLobby, clearEvents, getAugmentCatalog, getResults
 } from '../game/GameState.js';
 import { sauvegarderFinDePartie } from '../db/saveGame.js';
 
