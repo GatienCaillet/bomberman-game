@@ -10,6 +10,10 @@ const playerSchema = new mongoose.Schema(
         kills: Number,
         deaths: Number,
         roundWins: Number,
+        augments: {
+            type: [String],
+            default: [],
+        },
         scoreBreakdown: {
             type: Object,
             default: {}
