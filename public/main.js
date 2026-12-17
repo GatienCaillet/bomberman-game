@@ -88,8 +88,6 @@ function onPhaseChange(phase) {
 
     //musique au lobby
     if (phase === "lobby") setMusic("lobby");
-    //rien pendant le classement
-    else if (phase === "gameOver") setMusic(null);
     //musique pendant la partie
     else setMusic("game");
 }
