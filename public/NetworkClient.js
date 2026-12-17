@@ -65,6 +65,7 @@ export class NetworkClient {
   }
 
   startGame() { return this.#request('room:start'); }
+  backToLobby() { return this.#request('room:lobby'); }
   leaveRoom() { this.socket.emit('room:leave'); this.roomCode = null; this.state = null; }
 
   //direction: up/down/left/right/null (< null = on s'arrête)
