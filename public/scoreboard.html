@@ -347,6 +347,26 @@
       loadScores(btn.dataset.rounds);
     });
 
+    // Musique (même logique que main.js)
+    let muted = localStorage.getItem('muted') === '1';
+    const music = new Audio('ressources/musiques/lobby.ogg');
+    music.loop = true;
+    music.volume = 0.25;
+    music.muted = muted;
+
+    function playMusic() {
+      music.play().catch(() => {});
+    }
+
+    playMusic();
+
+    // Si le navigateur bloque l'autoplay, on relance au premier clic ou à la première touche
+    for (const type of ['click', 'keydown']) {
+      document.addEventListener(type, () => {
+    if (music.paused) playMusic();
+    });
+  }
+
     loadScores();
   </script>
 </body>
