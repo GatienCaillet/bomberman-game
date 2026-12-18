@@ -18,6 +18,7 @@ Pôle 5 (Serveur & Socket.io) Rachel PERETTI
 ## Installation et lancement
 - `npm start` lance le serveur sur http://localhost:{process.env.PORT} ou http://localhost:3000.
 - `npm test` teste `src/game/GameState.js`.
+- Le jeu peut se jouer sur un même réseau via `[IP de la machine hôte]:3000` ou en utilisant un forwarder tel que `ngrok`.
 
 ## Architecture
 
@@ -51,4 +52,32 @@ flowchart TB
     net <-- "socket.io" --> index
 ```
 
+## Moteur de jeu
+
+Toutes les règles sont dans `src/game/GameState.js`, sans aucune dépendance au réseau ni au navigateur. Chaque fonction prend un état et renvoie un nouvel état (l'ancien n'est jamais modifié), ce qui rend le moteur facile à tester et à brancher sur le serveur.
+
+- **API** : `createGame`, `addPlayer`, `removePlayer`, `startGame`, `setInput`, `tick`, `chooseAugment`, `clearEvents`, `returnToLobby`, plus `applyAction` qui regroupe tout derrière un seul point d'entrée pour le serveur.
+- **Phases** : `lobby` → `playing` → `scoreboard` → `augment` → `playing` → … → `gameOver`. Le nombre de manches est choisi à la création de la partie.
+- **Carte** : générée au hasard à partir d'une graine (bâtiments, commerces, végétation, puis cônes et poubelles destructibles). La génération vérifie que toutes les rues restent reliées et garde les coins de départ libres. Les tests peuvent aussi donner une carte fixe en texte (`#` mur, `o` obstacle, `.` rue).
+- **Déplacement libre** : les joueurs ne sont pas bloqués sur la grille. Ils ont une hitbox carrée, et une aide aux virages les recentre dans l'allée quand ils tournent un peu trop tôt ou trop tard. La bombe est posée sur la case qui contient le centre du joueur.
+- **Bombes et flammes** : mèche de 2,5 s, explosions en croix arrêtées par les murs et les obstacles, réactions en chaîne. Un obstacle détruit peut libérer un bonus (bombe +1, flamme +1, vitesse, coeur).
+- **Augments** : entre deux manches, chaque joueur choisit un augment parmi 3 tirés au hasard (Vitalité, Pyromane, Colosse, Flammes perforantes, Big Bang…). Ils sont gardés jusqu'à la fin de la partie, avec des malus plafonnés pour rester jouables.
+- **Score arcade** : chaque action rapporte ou coûte des points tout de suite (coup porté +500, obstacle +50, bonus +200, coeur perdu -300, élimination -500), puis un bonus de place est ajouté en fin de manche (3000 / 2000 / 1000 / 0). Le score peut être négatif, et un joueur parti en cours de manche n'a pas de bonus de place.
+- **Événements** : le moteur note ce qui s'est passé pendant le tick (`bombPlaced`, `bombExploded`, `playerDied`, `pointsScored`…). Le client s'en sert pour les sons, les animations et l'historique des points du HUD.
+- **Hasard reproductible** : tout le hasard passe par la graine de la partie, donc une même graine donne toujours la même carte et les mêmes tirages, ce qui permet d'écrire des tests exacts.
+
+### Tests
+
+`npm test` lance environ 140 tests (`node --test`, sans librairie) répartis par thème dans `tests/gamestate/` : lobby, carte, déplacement, bombes, manches et score, augments, et `applyAction`. Ils vérifient aussi que le moteur ne modifie jamais l'état reçu. GitHub Actions les relance à chaque push sur `master` et à chaque pull request.
+
+## Réseau
+
+Le serveur ne reçoit que les intentions des clients (direction, poser une bombe) et toutes les règles sont dans `GameState.js`. Le code réseau fait le lien entre les sockets et ces règles.
+
+- **Salons** `RoomManager.js`: création et accès par code à 4 lettres, 2 à 4 joueurs, pseudos uniques par salon, l'hôte lance la partie.
+- **Retour au lobby**: à la fin d'une partie, l'hôte ramène tout le monde dans le même salon pour rejouer.
+- **Boucle de jeu**: un tick toutes les 50ms fait avancer la partie puis diffuse l'état à tout le salon. Le temps réellement écoulé est plafonné à 250 ms, pour que le jeu ralentisse au lieu de téléporter les joueurs si le serveur rame.
+- **Déconnexions**: un client silencieux est détecté en ~10 s. En partie, le joueur est éliminé. L'hôte est transmis au suivant, et le salon est supprimé quand il est vide. Il n'y a pas de reconnexion.
+- **Client réseau** `NetworkClient.js`: module partagé, seul à utiliser socket.io côté navigateur. Il expose des actions (`createRoom`, `joinRoom`, `startGame`, `backToLobby`, `sendDirection`, `placeBomb`, `chooseAugment`, `ping`) et trois callbacks (`onState`, `onEvent`, `onStatus`).
+  
 2026
