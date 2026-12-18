@@ -3,11 +3,11 @@
 Jeu multijoueur inspiré de Bomberman (jusqu'à 4 joueurs), développé en Node.js, Express, Socket.io et MongoDB.
 
 ## Équipe : 
-Pôle 1 (UI/UX & Assets) Ziyang GU,
-Pôle 2 (Rendu Canvas & Contrôles) Zemiao HU,
-Pôle 3 (Moteur de jeu & Tests) Gatien CAILLET,
-Pôle 4 (Base de données & API) Tasnim ZAHOUANI,
-Pôle 5 (Serveur & Socket.io) Rachel PERETTI
+* Pôle 1 (UI/UX & Assets) Ziyang GU,
+* Pôle 2 (Rendu Canvas & Contrôles) Zemiao HU,
+* Pôle 3 (Moteur de jeu & Tests) Gatien CAILLET,
+* Pôle 4 (Base de données & API) Tasnim ZAHOUANI,
+* Pôle 5 (Serveur & Socket.io) Rachel PERETTI
 ## Prérequis
 
 - **Node.js** (v20+ recommandé, ES Modules activés)
@@ -17,23 +17,26 @@ Pôle 5 (Serveur & Socket.io) Rachel PERETTI
 
 ## Installation et lancement
 - `npm start` lance le serveur sur http://localhost:{process.env.PORT} ou http://localhost:3000.
-- `npm test` teste `src/game/GameState.js`.
+- `npm test` teste `tests/gamestate/` et `tests/api/saveGame.test.js`.
+- `npm run test:db` exécute `scripts/test-db.js` pour tester la connexion à MongoDB avec des données factices.
 - Le jeu peut se jouer sur un même réseau via `[IP de la machine hôte]:3000` ou en utilisant un forwarder tel que `ngrok`.
 
 ## Architecture
 
-Deux programmes séparés qui ne se parlent que par socket.io :
+Deux programmes séparés qui ne se parlent que par socket.io et HTTP (classement) :
 le **serveur** (`src/`) applique toutes les règles, le **client** (`public/`) affiche l'état reçu et envoie les touches.
 
 ```mermaid
 flowchart TB
     subgraph client["Navigateur · public/"]
         html["index.html<br/><small>page + style.css</small>"]
+        score["scoreboard.html<br/><small>classement + fetch</small>"]
         main["main.js<br/><small>UI, clavier, boucle</small>"]
         render["render.js<br/><small>dessine le jeu</small>"]
         net["NetworkClient.js<br/><small>client socket.io</small>"]
         assets["assets.js<br/><small>chemins d'images</small>"]
         html --> main
+        html -.-> score
         main --> render
         main --> net
         render --> assets
@@ -43,13 +46,24 @@ flowchart TB
         index["server/index.js<br/><small>Express + socket.io</small>"]
         rooms["RoomManager.js<br/><small>salons + boucle 50 ms</small>"]
         game["game/GameState.js<br/><small>règles du jeu</small>"]
+        api["api/routes.js<br/><small>GET /api/scores</small>"]
+        db["db/ & models/<br/><small>connect, saveGame, Game, Player</small>"]
         tests["tests/<br/><small>npm test</small>"]
         index --> rooms
+        index --> api
+        index --> db
         rooms --> game
+        rooms --> db
+        api --> db
         tests --> game
+        tests --> db
     end
 
+    mongo[("MongoDB")]
+
     net <-- "socket.io" --> index
+    score <-- "HTTP" --> api
+    db <--> mongo
 ```
 
 ## Moteur de jeu
@@ -79,5 +93,17 @@ Le serveur ne reçoit que les intentions des clients (direction, poser une bombe
 - **Boucle de jeu**: un tick toutes les 50ms fait avancer la partie puis diffuse l'état à tout le salon. Le temps réellement écoulé est plafonné à 250 ms, pour que le jeu ralentisse au lieu de téléporter les joueurs si le serveur rame.
 - **Déconnexions**: un client silencieux est détecté en ~10 s. En partie, le joueur est éliminé. L'hôte est transmis au suivant, et le salon est supprimé quand il est vide. Il n'y a pas de reconnexion.
 - **Client réseau** `NetworkClient.js`: module partagé, seul à utiliser socket.io côté navigateur. Il expose des actions (`createRoom`, `joinRoom`, `startGame`, `backToLobby`, `sendDirection`, `placeBomb`, `chooseAugment`, `ping`) et trois callbacks (`onState`, `onEvent`, `onStatus`).
-  
-2026
+
+## Base de données et classement (scoreboard)
+
+Les parties terminées sont enregistrées dans MongoDB via Mongoose et consultables sur une page de classement dédiée. Si MongoDB n'est pas lancé, le serveur démarre et le jeu fonctionne normalement sans sauvegarde.
+
+- **Modèles Mongoose** (`src/models/`) : `Game` archive chaque partie complète (nombre de manches, vainqueur, liste des joueurs) et `Player` stocke les performances individuelles utilisées pour le classement (score, kills/morts, manches gagnées, détail des points `scoreBreakdown` et `augments` choisis entre les manches).
+- **Sauvegarde** (`src/db/saveGame.js`) : en fin de partie, `saveGame` enregistre automatiquement la partie et les scores de chaque joueur dans les deux collections.
+- **API REST** (`src/api/routes.js`) : `GET /api/scores` renvoie le Top 10 des meilleurs scores triés par ordre décroissant, avec un filtre optionnel par mode (`?rounds=1`, `2`, `3`, `5` ou `8`).
+- **Classement** (`public/scoreboard.html`) : `public/scoreboard.html` : accessible depuis le menu principal, la page interroge `/api/scores` pour afficher le Top 10 filtrable par onglets, avec une ligne dépliable (`+` / `−`) sous chaque joueur pour voir le détail du score (`obstacles`, `coups +`, `coups -`, `bonus`) et ses `augments`.
+- **Tests** : `npm test` exécute aussi les tests de sauvegarde (`test/api/saveGame`), et `npm run test:db` (`scripts/test-db`) permet de tester directement la connexion à MongoDB en injectant de fausses données.
+
+
+
+* 2026, Université Grenoble Alpes
