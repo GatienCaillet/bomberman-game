@@ -363,11 +363,26 @@
     // Si le navigateur bloque l'autoplay, on relance au premier clic ou à la première touche
     for (const type of ['click', 'keydown']) {
       document.addEventListener(type, () => {
-    if (music.paused) playMusic();
+        if (music.paused) playMusic();
     });
   }
 
+  //bouton mute (synchronisé avec main.js via localStorage)
+  const muteBtn = document.getElementById('mute-btn');
+  if (muteBtn) {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.onclick = () => {
+      muted = !muted;
+      music.muted = muted;
+      localStorage.setItem('muted', muted ? '1' : '0');
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+    };
+  }
     loadScores();
   </script>
 </body>
+<footer id="credits">
+<span> Musique: "8-Bit Mayhem" et "Good Morning Doctor Weird" par Eric Matyas via www.soundimage.org</span>
+<button id="mute-btn" type="button">🔊</button>
+</footer>
 </html>
