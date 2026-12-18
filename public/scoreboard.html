@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classement</title>
+  <link rel="stylesheet" href="style.css" />
+ <style>
+    body {
+      align-items: flex-start;
+    }
+
+    .scoreboard-wrapper {
+      width: 95%;
+      max-width: 920px;
+      margin-top: 30px;
+      margin-bottom: 40px;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==============
+       Bouton menu
+       ============== */
+    .back-btn {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+
+      background-color: var(--fond-panneau);
+      border: 2px solid var(--or);
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 14px;
+
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s;
+    }
+
+    .back-btn:hover {
+      transform: scale(1.1);
+      background-color: var(--jaune);
+      color: #191c26;
+    }
+
+    /* ==============
+       Logo classement
+       ============== */
+    .title-logo {
+      display: block;
+      margin: 0 auto;
+      width: 400px;
+      max-width: 100%;
+      image-rendering: pixelated;
+      
+    }
+
+    /* ==============
+       Cadre et onglets
+       ============== */
+    .folder-outer {
+      width: 100%;
+      background-color: rgba(30, 41, 59, 0.94);
+      border: 3px solid var(--or);
+      border-radius: 12px;
+      padding: 12px 14px 14px;
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+      font-family: Arial, sans-serif;
+    }
+
+    .folder-tabs {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-right: 10px;
+    }
+
+    .folder-tabs button {
+      background-color: #1b2436;
+      color: #b8c2cc;
+      border: 2px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .folder-tabs button:hover {
+      color: white;
+      background-color: var(--or);
+    }
+
+    .folder-tabs button.active {
+      background-color: var(--fond-panneau);
+      color: var(--jaune);
+    }
+
+    .folder-inner {
+      background-color: var(--fond-panneau);
+      border-radius: 8px;
+      padding: 14px 18px;
+      overflow-x: auto;
+    }
+
+    /* ==============
+       Tableau des scores
+       ============== */
+    .ranking {
+      width: 100%;
+      margin: 0;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .ranking th {
+      color: var(--or);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 8px 10px 12px;
+      border-bottom: 2px solid var(--or);
+      white-space: nowrap;
+    }
+
+    .ranking td {
+      padding: 12px 10px;
+      border-bottom: 1px dashed var(--gris);
+      white-space: nowrap;
+    }
+
+    /* ==============
+       Podium et colonnes
+       ============== */
+    .rank-1 { color: var(--jaune); font-weight: bold; font-size: 15px; }
+    .rank-2 { color: #e2e8f0; font-weight: bold; font-size: 15px; }
+    .rank-3 { color: #e08e45; font-weight: bold; font-size: 15px; }
+    .rank-other { color: #9ca3af; }
+
+    .player-cell {
+      font-weight: bold;
+      color: white;
+    }
+
+    .score-cell {
+      color: var(--jaune);
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .date-cell {
+      font-size: 12px;
+      color: #a3b1c2;
+    }
+
+    /* ==============
+       Détails de score
+       ============== */
+    .toggle-btn {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: var(--or);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover {
+      color: var(--fond-panneau);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .details-row td {
+      background-color: rgba(0, 0, 0, 0.28);
+      padding: 10px 16px;
+      white-space: normal;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .details-content {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+    }
+
+    .details-content strong {
+      color: #7d9dfc;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="back-btn">← Menu</a>
+
+  <div class="scoreboard-wrapper">
+      <img
+        class="title-logo"
+        src="ressources/interface/titres/03-titre-classement.png"
+        alt="Classement"
+      />
+
+
+    <main class="folder-outer">
+      <nav class="folder-tabs" id="tabs" aria-label="Filtrer par nombre de rounds">
+        <button class="active" data-rounds="">Toutes</button>
+        <button data-rounds="1">1 round</button>
+        <button data-rounds="2">2 rounds</button>
+        <button data-rounds="3">3 rounds</button>
+        <button data-rounds="5">5 rounds</button>
+        <button data-rounds="8">8 rounds</button>
+      </nav>
+
+      <div class="folder-inner">
+        <table class="ranking">
+          <thead>
+            <tr>
+              <th>Rang</th>
+              <th>Joueur</th>
+              <th>Score</th>
+              <th>Mode</th>
+              <!--<th>Wins</th>-->
+              <th>Kills / Morts</th>
+              <!--<th>Obstacles</th>
+              <th>Coups +</th>
+              <th>Coups -</th>
+              <th>Bonus</th>-->
+              <th>Date</th>
+              <th>Détails</th>
+            </tr>
+          </thead>
+          <tbody id="scores-body">
+            <tr>
+              <td colspan="7" class="muted">Chargement...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+<script>
+    const tbody = document.getElementById('scores-body');
+    const tabs = document.getElementById('tabs');
+
+    // Évite qu'un pseudo avec des caractères spéciaux casse le HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) +
+        ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function loadScores(rounds = '') {
+      tbody.innerHTML = '<tr><td colspan="7" class="muted">Chargement...</td></tr>';
+
+      try {
+        const url = rounds ? `/api/scores?rounds=${encodeURIComponent(rounds)}` : '/api/scores';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const scores = await res.json();
+
+        if (!Array.isArray(scores) || scores.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="muted">Aucune partie enregistrée pour ce mode.</td></tr>';
+          return;
+        }
+
+        // Construit chaque ligne du tableau + sa ligne de détails cachée
+        tbody.innerHTML = scores.map((entry, i) => {
+          const b = entry.scoreBreakdown || {};
+          const rankClass = i < 3 ? `rank-${i + 1}` : 'rank-other';
+          const rankText = i < 3 ? `#${i + 1}` : `${i + 1}`;
+          const augmentsText = Array.isArray(entry.augments) && entry.augments.length > 0
+            ? escapeHtml(entry.augments.join(', '))
+            : 'Aucun';
+
+          return `
+            <tr>
+              <td class="${rankClass}">${rankText}</td>
+              <td class="player-cell">${escapeHtml(entry.name || 'Anonyme')}</td>
+              <td class="score-cell">${entry.score ?? 0} pts</td>
+              <td>${entry.totalRounds ?? '?'} rounds</td>
+              <td>${entry.kills ?? 0} / ${entry.deaths ?? 0}</td>
+              <td class="date-cell">${formatDate(entry.createdAt)}</td>
+              <td><button class="toggle-btn" type="button" aria-label="Afficher les détails">+</button></td>
+            </tr>
+            <tr class="details-row hidden">
+              <td colspan="7">
+                <div class="details-content">
+                  <span><strong>Obstacles :</strong> ${b.obstacles ?? 0}</span>
+                  <span><strong>Coups + :</strong> ${b.hitsGiven ?? 0}</span>
+                  <span><strong>Coups - :</strong> ${b.hitsTaken ?? 0}</span>
+                  <span><strong>Bonus :</strong> ${b.powerUps ?? 0}</span>
+                  <span><strong>Augments :</strong> ${augmentsText}</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="error">Erreur : ${err.message}</td></tr>`;
+      }
+    }
+
+    // Déplie ou replie la ligne de détails située juste sous la ligne cliquée
+    tbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('.toggle-btn');
+      if (!btn) return;
+
+      const detailRow = btn.closest('tr').nextElementSibling;
+      const isHidden = detailRow.classList.toggle('hidden');
+      btn.textContent = isHidden ? '+' : '−';
+    });
+
+    // Changement d'onglet au clic
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rounds]');
+      if (!btn) return;
+
+      tabs.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadScores(btn.dataset.rounds);
+    });
+
+    // Musique (même logique que main.js)
+    let muted = localStorage.getItem('muted') === '1';
+    const music = new Audio('ressources/musiques/lobby.ogg');
+    music.loop = true;
+    music.volume = 0.25;
+    music.muted = muted;
+
+    function playMusic() {
+      music.play().catch(() => {});
+    }
+
+    playMusic();
+
+    // Si le navigateur bloque l'autoplay, on relance au premier clic ou à la première touche
+    for (const type of ['click', 'keydown']) {
+      document.addEventListener(type, () => {
+        if (music.paused) playMusic();
+    });
+  }
+
+  //bouton mute (synchronisé avec main.js via localStorage)
+  const muteBtn = document.getElementById('mute-btn');
+  if (muteBtn) {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.onclick = () => {
+      muted = !muted;
+      music.muted = muted;
+      localStorage.setItem('muted', muted ? '1' : '0');
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+    };
+  }
+    loadScores();
+  </script>
+</body>
+<footer id="credits">
+<span> Musique: "8-Bit Mayhem" et "Good Morning Doctor Weird" par Eric Matyas via www.soundimage.org</span>
+<button id="mute-btn" type="button">🔊</button>
+</footer>
+</html>
