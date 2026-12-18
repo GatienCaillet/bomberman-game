@@ -8,14 +8,21 @@ Jeu multijoueur inspiré de Bomberman (jusqu'à 4 joueurs), développé en Node.
 * Pôle 3 (Moteur de jeu & Tests) Gatien CAILLET,
 * Pôle 4 (Base de données & API) Tasnim ZAHOUANI,
 * Pôle 5 (Serveur & Socket.io) Rachel PERETTI
+  
 ## Prérequis
 
 - **Node.js** (v20+ recommandé, ES Modules activés)
-- **MongoDB Community Server** installé et lancé en arrière-plan *(optionnel pour tester uniquement le front-end : le serveur démarre même si MongoDB est éteint)*
-
+- **MongoDB** : accès à la base **MongoDB Atlas** du projet *(ou un serveur MongoDB Community local ; optionnel pour tester uniquement le jeu, car le serveur démarre même sans base de données)*
 - **.env** : fichier de configuration contenant les variables d'environnement (ex: PORT, MONGODB_URI)
 
 ## Installation et lancement
+
+1. Installer les dépendances : `npm install`
+2. Créer un fichier `.env` à la racine du projet :
+```env
+(identifiants transmis séparément)
+MONGODB_URI=mongodb+srv://<utilisateur>:<mot_de_passe>@<cluster>.mongodb.net/<nom_bdd>
+```
 - `npm start` lance le serveur sur http://localhost:{process.env.PORT} ou http://localhost:3000.
 - `npm test` teste `tests/gamestate/` et `tests/api/saveGame.test.js`.
 - `npm run test:db` exécute `scripts/test-db.js` pour tester la connexion à MongoDB avec des données factices.
@@ -99,7 +106,7 @@ Le serveur ne reçoit que les intentions des clients (direction, poser une bombe
 Les parties terminées sont enregistrées dans MongoDB via Mongoose et consultables sur une page de classement dédiée. Si MongoDB n'est pas lancé, le serveur démarre et le jeu fonctionne normalement sans sauvegarde.
 
 - **Modèles Mongoose** (`src/models/`) : `Game` archive chaque partie complète (nombre de manches, vainqueur, liste des joueurs) et `Player` stocke les performances individuelles utilisées pour le classement (score, kills/morts, manches gagnées, détail des points `scoreBreakdown` et `augments` choisis entre les manches).
-- **Sauvegarde** (`src/db/saveGame.js`) : en fin de partie, `saveGame` enregistre automatiquement la partie et les scores de chaque joueur dans les deux collections.
+- **Sauvegarde** (`src/db/saveGame.js`) : en fin de partie, `sauvegarderFinDePartie` enregistre automatiquement la partie et les scores de chaque joueur dans les deux collections.
 - **API REST** (`src/api/routes.js`) : `GET /api/scores` renvoie le Top 10 des meilleurs scores triés par ordre décroissant, avec un filtre optionnel par mode (`?rounds=1`, `2`, `3`, `5` ou `8`).
 - **Classement** (`public/scoreboard.html`) : `public/scoreboard.html` : accessible depuis le menu principal, la page interroge `/api/scores` pour afficher le Top 10 filtrable par onglets, avec une ligne dépliable (`+` / `−`) sous chaque joueur pour voir le détail du score (`obstacles`, `coups +`, `coups -`, `bonus`) et ses `augments`.
 - **Tests** : `npm test` exécute aussi les tests de sauvegarde (`test/api/saveGame`), et `npm run test:db` (`scripts/test-db`) permet de tester directement la connexion à MongoDB en injectant de fausses données.
