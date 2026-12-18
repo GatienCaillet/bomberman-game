@@ -471,6 +471,21 @@ for (const type of ["click", "keydown"]) {
     });
 }
 
+$("mute-btn").textContent = muted ? "🔇" : "🔊";
+
+
+$("mute-btn").onclick = () => {
+    muted = !muted;
+
+    for (const track of Object.values(TRACKS)) {
+        track.muted = muted;
+    }
+
+    localStorage.setItem("muted", muted ? "1" : "0");
+    $("mute-btn").textContent = muted ? "🔇" : "🔊";
+};
+
+
 // ===========================================================================
 // Clavier
 // ===========================================================================
