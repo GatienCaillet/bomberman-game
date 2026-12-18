@@ -51,4 +51,14 @@ flowchart TB
     net <-- "socket.io" --> index
 ```
 
+## Réseau
+
+Le serveur ne reçoit que les intentions des clients (direction, poser une bombe) et toutes les règles sont dans `GameState.js`. Le code réseau fait le lien entre les sockets et ces règles.
+
+- **Salons** `RoomManager.js`: création et accès par code à 4 lettres, 2 à 4 joueurs, pseudos uniques par salon, l'hôte lance la partie.
+- **Retour au lobby**: à la fin d'une partie, l'hôte ramène tout le monde dans le même salon pour rejouer.
+- **Boucle de jeu**: un tick toutes les 50ms fait avancer la partie puis diffuse l'état à tout le salon. Le temps réellement écoulé est plafonné à 250 ms, pour que le jeu ralentisse au lieu de téléporter les joueurs si le serveur rame.
+- **Déconnexions**: un client silencieux est détecté en ~10 s. En partie, le joueur est éliminé. L'hôte est transmis au suivant, et le salon est supprimé quand il est vide. Il n'y a pas de reconnexion.
+- **Client réseau** `NetworkClient.js`: module partagé, seul à utiliser socket.io côté navigateur. Il expose des actions (`createRoom`, `joinRoom`, `startGame`, `backToLobby`, `sendDirection`, `placeBomb`, `chooseAugment`, `ping`) et trois callbacks (`onState`, `onEvent`, `onStatus`).
+  
 2026
