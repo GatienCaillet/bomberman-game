@@ -82,11 +82,14 @@ net.onEvent = (event) => {
 
 function onPhaseChange(phase) {
     if (phase === "playing") {
-        // Le serveur remet les entrées à zéro au début d'une manche :
-        // on oublie la dernière direction envoyée et on renvoie celle maintenue.
         net.lastDirection = null;
         sendHeldDirection();
     }
+
+    //musique au lobby
+    if (phase === "lobby") setMusic("lobby");
+    //musique pendant la partie
+    else setMusic("game");
 }
 
 // ===========================================================================
@@ -119,6 +122,7 @@ function leaveRoom() {
     snapshot = null;
     heldDirections.length = 0;
     resetHistory();
+    setMusic("lobby");
     showScreen("menu");
 }
 
@@ -426,6 +430,48 @@ function playSound(path) {
 }
 
 // ===========================================================================
+// Musique
+// ===========================================================================
+
+let muted = localStorage.getItem("muted") === "1";
+
+const TRACKS = {
+    lobby: new Audio(RESSOURCES + "musiques/lobby.ogg"),
+    game: new Audio(RESSOURCES + "musiques/main.ogg"),
+};
+for (const track of Object.values(TRACKS)) {
+    track.loop = true;
+    track.volume = 0.25;
+    track.muted = muted;
+}
+
+//piste qu'on veut jouer
+//null pour silence
+let currentTrack = null;
+
+function setMusic(name) {
+    if (name === currentTrack) return;
+    if (currentTrack) {
+        TRACKS[currentTrack].pause();
+        TRACKS[currentTrack].currentTime = 0;
+    }
+    currentTrack = name;
+    playCurrentTrack();
+}
+
+function playCurrentTrack() {
+    if (currentTrack) TRACKS[currentTrack].play().catch(() => {});
+}
+
+// Si le navigateur a bloqué la lecture, on réessaie au premier clic ou à la première touche.
+// Une fois la musique lancée, `paused` vaut false et ces écouteurs ne font plus rien.
+for (const type of ["click", "keydown"]) {
+    document.addEventListener(type, () => {
+        if (currentTrack && TRACKS[currentTrack].paused) playCurrentTrack();
+    });
+}
+
+// ===========================================================================
 // Clavier
 // ===========================================================================
 
@@ -479,4 +525,5 @@ function renderLoop() {
 }
 
 showScreen("menu");
+setMusic("lobby");
 renderLoop();
