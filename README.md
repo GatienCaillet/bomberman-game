@@ -18,6 +18,7 @@ Pôle 5 (Serveur & Socket.io) Rachel PERETTI
 ## Installation et lancement
 - `npm start` lance le serveur sur http://localhost:{process.env.PORT} ou http://localhost:3000.
 - `npm test` teste `src/game/GameState.js`.
+- Le jeu peut se jouer sur un même réseau via `[IP de la machine hôte]:3000` ou en utilisant un forwarder tel que `ngrok`.
 
 ## Architecture
 
