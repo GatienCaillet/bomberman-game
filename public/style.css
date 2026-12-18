@@ -448,8 +448,23 @@ button.augment strong {
   bottom: 6px;
   left: 0;
   right: 0;
-  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
   font-size: 0.75rem;
-  opacity: 0.6;
   pointer-events: none;
+}
+
+#credits span {
+  opacity: 0.6;
+}
+
+#mute-btn {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0;
 }
